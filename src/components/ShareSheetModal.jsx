@@ -161,7 +161,7 @@ export default function ShareSheetModal({ open, handle, onClose }) {
 
         <a
           className="noid-floating-cta"
-          href="https://orbit.wearenoid.com/signup"
+          href="https://anxhhh.github.io/FORM_NOID/"
           target="_blank"
           rel="noopener noreferrer"
           aria-label="Sign up for your Free NOID"

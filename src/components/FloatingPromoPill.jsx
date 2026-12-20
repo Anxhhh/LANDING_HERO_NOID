@@ -2,7 +2,7 @@ import React from 'react';
 
 export default function FloatingPromoPill({ visible, handle }) {
   const cleanHandle = handle.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'yourname';
-  const signupUrl = `https://orbit.wearenoid.com/signup?handle=${encodeURIComponent(cleanHandle)}`;
+  const signupUrl = `https://anxhhh.github.io/FORM_NOID/?handle=${encodeURIComponent(cleanHandle)}`;
 
   return (
     <aside

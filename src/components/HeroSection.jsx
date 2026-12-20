@@ -32,7 +32,7 @@ export default function HeroSection({
           onSubmit={(e) => {
             e.preventDefault();
             window.open(
-              `https://orbit.wearenoid.com/signup?handle=${encodeURIComponent(cleanHandle)}`,
+              `https://anxhhh.github.io/FORM_NOID/?handle=${encodeURIComponent(cleanHandle)}`,
               '_blank',
               'noopener,noreferrer'
             );

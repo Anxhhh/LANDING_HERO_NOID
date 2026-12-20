@@ -67,7 +67,7 @@ export default function PdfPreviewModal({ doc, onClose }) {
           <div className="pdf-modal-actions">
             <a
               className="btn btn-primary"
-              href="https://orbit.wearenoid.com/signup"
+              href="https://anxhhh.github.io/FORM_NOID/"
               target="_blank"
               rel="noopener noreferrer"
             >

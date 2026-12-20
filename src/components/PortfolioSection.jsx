@@ -29,7 +29,7 @@ export default function PortfolioSection() {
               </div>
               <a
                 className="portfolio-view-link"
-                href="https://orbit.wearenoid.com/signup"
+                href="https://anxhhh.github.io/FORM_NOID/"
                 target="_blank"
                 rel="noopener noreferrer"
               >

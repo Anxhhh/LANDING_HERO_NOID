@@ -67,7 +67,7 @@ export const PORTFOLIO_PROJECTS = [
     summary:
       'Real-time procedural eclipse planet and lunar ridge topography sculpted in GLSL with scroll-linked orbital camera rigs.',
     imageUrl: eclipseHorizonImg,
-    projectUrl: 'https://orbit.wearenoid.com/signup',
+    projectUrl: 'https://anxhhh.github.io/FORM_NOID/',
     attachmentLabel: 'Launch Case',
     isPdf: false,
   },
@@ -95,7 +95,7 @@ export const PORTFOLIO_PROJECTS = [
       'Limited-run physical + digital artifact drop engineered inside a single NOID ORBIT profile with instant enquiry routing.',
     imageUrl:
       'https://images.unsplash.com/photo-1614728894747-a83421e2b9c9?auto=format&fit=crop&w=1000&q=80',
-    projectUrl: 'https://orbit.wearenoid.com/signup',
+    projectUrl: 'https://anxhhh.github.io/FORM_NOID/',
     attachmentLabel: 'Explore Drop',
     isPdf: false,
   },
@@ -128,7 +128,7 @@ export const STOREFRONT_SERVICES = [
     imageUrl: eclipseHorizonImg,
     featured: true,
     ctaLabel: 'Claim Orbit',
-    url: 'https://orbit.wearenoid.com/signup',
+    url: 'https://anxhhh.github.io/FORM_NOID/',
   },
   {
     id: 'spatial-kit',
@@ -137,7 +137,7 @@ export const STOREFRONT_SERVICES = [
     price: '$149',
     description: 'Custom orbital shader, horizon terrain, and scroll-linked camera rig tailored to your brand palette.',
     ctaLabel: 'Explore',
-    url: 'https://orbit.wearenoid.com/signup',
+    url: 'https://anxhhh.github.io/FORM_NOID/',
   },
   {
     id: 'editorial-pdf',
@@ -146,7 +146,7 @@ export const STOREFRONT_SERVICES = [
     price: '$79',
     description: 'Editorial document cards with live preview sheets and instant investor or client deck downloads.',
     ctaLabel: 'Explore',
-    url: 'https://orbit.wearenoid.com/signup',
+    url: 'https://anxhhh.github.io/FORM_NOID/',
   },
   {
     id: 'brand-sprint',
@@ -155,7 +155,7 @@ export const STOREFRONT_SERVICES = [
     price: '$490',
     description: 'Direct creative direction to structure your links, products, and enquiry funnel in 48 hours.',
     ctaLabel: 'Explore',
-    url: 'https://orbit.wearenoid.com/signup',
+    url: 'https://anxhhh.github.io/FORM_NOID/',
   },
 ];
 

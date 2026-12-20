@@ -93,7 +93,7 @@ export default function ProductPopup({
         <div className="product-popup-actions">
           <a
             className="product-popup-cta"
-            href={product.url || 'https://orbit.wearenoid.com/signup'}
+            href={product.url || 'https://anxhhh.github.io/FORM_NOID/'}
             target="_blank"
             rel="noopener noreferrer"
           >
