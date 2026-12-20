@@ -10,15 +10,19 @@ export default function OrbitCanvas({ orbitMode, onScrollProgress }) {
     if (!container) return undefined;
 
     let controller = null;
+    const heroEl = document.getElementById('hero');
+
     try {
       controller = createOrbitScene(container);
       controllerRef.current = controller;
-      controller.setOnFrame((px, py, scrollP, vel) => {
-        const root = document.documentElement;
-        root.style.setProperty('--px', px.toFixed(4));
-        root.style.setProperty('--py', py.toFixed(4));
-        root.style.setProperty('--scroll-p', scrollP.toFixed(4));
-        root.style.setProperty('--scroll-vel', vel.toFixed(4));
+      controller.setOnFrame((px, py, scrollP) => {
+        // Scope parallax CSS vars to hero section only — avoids root-level full-DOM style recalcs
+        const target = heroEl || document.getElementById('hero');
+        if (target) {
+          target.style.setProperty('--px', px.toFixed(3));
+          target.style.setProperty('--py', py.toFixed(3));
+          target.style.setProperty('--scroll-p', scrollP.toFixed(3));
+        }
       });
     } catch (err) {
       console.warn('WebGL OrbitScene fallback active:', err);
@@ -26,8 +30,10 @@ export default function OrbitCanvas({ orbitMode, onScrollProgress }) {
 
     let lastY = window.scrollY;
     let lastTime = performance.now();
+    let scrollTicking = false;
 
     const updateScroll = () => {
+      scrollTicking = false;
       const now = performance.now();
       const dt = Math.max(now - lastTime, 16);
       const dy = Math.abs(window.scrollY - lastY);
@@ -40,6 +46,13 @@ export default function OrbitCanvas({ orbitMode, onScrollProgress }) {
       const progress = Math.min(Math.max(window.scrollY / maxScroll, 0), 1);
       controller?.setScrollProgress(progress);
       onScrollProgress?.(progress, window.scrollY, velKms);
+    };
+
+    const onScroll = () => {
+      if (!scrollTicking) {
+        scrollTicking = true;
+        requestAnimationFrame(updateScroll);
+      }
     };
 
     const handlePointerMove = (event) => {
@@ -64,15 +77,15 @@ export default function OrbitCanvas({ orbitMode, onScrollProgress }) {
     };
 
     updateScroll();
-    window.addEventListener('scroll', updateScroll, { passive: true });
-    window.addEventListener('resize', updateScroll, { passive: true });
+    window.addEventListener('scroll', onScroll, { passive: true });
+    window.addEventListener('resize', onScroll, { passive: true });
     window.addEventListener('pointermove', handlePointerMove, { passive: true });
     window.addEventListener('touchmove', handleTouchMove, { passive: true });
     window.addEventListener('deviceorientation', handleDeviceOrientation, { passive: true });
 
     return () => {
-      window.removeEventListener('scroll', updateScroll);
-      window.removeEventListener('resize', updateScroll);
+      window.removeEventListener('scroll', onScroll);
+      window.removeEventListener('resize', onScroll);
       window.removeEventListener('pointermove', handlePointerMove);
       window.removeEventListener('touchmove', handleTouchMove);
       window.removeEventListener('deviceorientation', handleDeviceOrientation);
@@ -88,9 +101,6 @@ export default function OrbitCanvas({ orbitMode, onScrollProgress }) {
   return (
     <div className={`orbit-canvas-stage mode-${orbitMode}`} aria-hidden="true">
       <div className="orbit-webgl-mount" ref={mountRef} />
-      <div className="orbit-backdrop-fallback" />
-      <div className="ambient-orbit ambient-orbit-one" />
-      <div className="ambient-orbit ambient-orbit-two" />
       <div className="orbit-scangrid" />
       <div className="orbit-vignette" />
     </div>

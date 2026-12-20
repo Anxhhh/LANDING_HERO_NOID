@@ -1,4 +1,6 @@
 import * as THREE from 'three';
+import noidWordmarkUrl from '../assets/noid-wordmark.png';
+import noidLogoUrl from '../assets/noid-logo.webp';
 
 export const CHAPTERS = [
   { id: 'hero', label: 'ARRIVAL', code: '01', altitude: '0.4 KM' },
@@ -43,10 +45,8 @@ const planetVertexShader = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vWorldPosition;
   varying vec3 vLocalPosition;
-  varying vec2 vUv;
 
   void main() {
-    vUv = uv;
     vLocalPosition = position;
     vNormal = normalize(normalMatrix * normal);
     vec4 worldPos = modelMatrix * vec4(position, 1.0);
@@ -55,6 +55,7 @@ const planetVertexShader = /* glsl */ `
   }
 `;
 
+// Fast, high-contrast 3-octave FBM planet shader (~65% lighter GPU cost)
 const planetFragmentShader = /* glsl */ `
   uniform float uTime;
   uniform float uScroll;
@@ -68,7 +69,6 @@ const planetFragmentShader = /* glsl */ `
   varying vec3 vNormal;
   varying vec3 vWorldPosition;
   varying vec3 vLocalPosition;
-  varying vec2 vUv;
 
   float hash(vec3 p) {
     p = fract(p * 0.3183099 + vec3(0.1, 0.2, 0.3));
@@ -82,26 +82,26 @@ const planetFragmentShader = /* glsl */ `
     f = f * f * (3.0 - 2.0 * f);
     return mix(
       mix(
-        mix(hash(i + vec3(0, 0, 0)), hash(i + vec3(1, 0, 0)), f.x),
-        mix(hash(i + vec3(0, 1, 0)), hash(i + vec3(1, 1, 0)), f.x),
+        mix(hash(i), hash(i + vec3(1.0, 0.0, 0.0)), f.x),
+        mix(hash(i + vec3(0.0, 1.0, 0.0)), hash(i + vec3(1.0, 1.0, 0.0)), f.x),
         f.y
       ),
       mix(
-        mix(hash(i + vec3(0, 0, 1)), hash(i + vec3(1, 0, 1)), f.x),
-        mix(hash(i + vec3(0, 1, 1)), hash(i + vec3(1, 1, 1)), f.x),
+        mix(hash(i + vec3(0.0, 0.0, 1.0)), hash(i + vec3(1.0, 0.0, 1.0)), f.x),
+        mix(hash(i + vec3(0.0, 1.0, 1.0)), hash(i + vec3(1.0, 1.0, 1.0)), f.x),
         f.y
       ),
       f.z
     );
   }
 
-  float fbm(vec3 p) {
+  float fbm3(vec3 p) {
     float v = 0.0;
-    float a = 0.52;
-    for (int i = 0; i < 6; i++) {
+    float a = 0.55;
+    for (int i = 0; i < 3; i++) {
       v += a * noise(p);
-      p = p * 2.04 + vec3(1.7, -2.3, 0.9);
-      a *= 0.5;
+      p = p * 2.15 + vec3(1.7, -2.3, 0.9);
+      a *= 0.48;
     }
     return v;
   }
@@ -109,44 +109,41 @@ const planetFragmentShader = /* glsl */ `
   void main() {
     vec3 N = normalize(vNormal);
     vec3 V = normalize(cameraPosition - vWorldPosition);
-    vec3 L = normalize(uSunDir + vec3(uPointer.x * 0.28, uPointer.y * 0.22, 0.0));
+    vec3 L = normalize(uSunDir + vec3(uPointer.x * 0.25, uPointer.y * 0.2, 0.0));
 
-    vec3 samplePos = normalize(vLocalPosition) * 3.1 + vec3(uTime * 0.016, 0.0, 0.0);
-    float mare = fbm(samplePos);
-    float craters = fbm(samplePos * 3.4 - vec3(mare * 1.4));
-    float fineDetail = fbm(samplePos * 9.5);
+    vec3 samplePos = normalize(vLocalPosition) * 3.1 + vec3(uTime * 0.015, 0.0, 0.0);
+    float mare = fbm3(samplePos);
+    float craters = fbm3(samplePos * 3.3 - vec3(mare * 1.3));
 
-    float surfaceMask = smoothstep(0.32, 0.72, mare * 0.78 + craters * 0.35);
-    float ridges = smoothstep(0.45, 0.85, fineDetail);
-
+    float surfaceMask = smoothstep(0.3, 0.72, mare * 0.72 + craters * 0.38);
     float ndotl = dot(N, L);
     float lit = smoothstep(-0.32, 0.68, ndotl);
     float terminator = smoothstep(-0.35, 0.12, ndotl) * (1.0 - smoothstep(0.12, 0.65, ndotl));
 
-    float fresnel = pow(1.0 - max(dot(N, V), 0.0), 3.0);
-    float razorRim = pow(1.0 - max(dot(N, V), 0.0), 7.5);
+    float ndotv = max(dot(N, V), 0.0);
+    float fresnel = pow(1.0 - ndotv, 3.0);
+    float razorRim = pow(1.0 - ndotv, 7.2);
 
     vec3 darkBasalt = vec3(0.014, 0.008, 0.012);
     vec3 midMare = mix(uDeepRed * 0.45, uCrimson * 0.95, surfaceMask);
-    vec3 highLit = mix(midMare, uHotCore, ridges * 0.62 * lit);
+    vec3 highLit = mix(midMare, uHotCore, smoothstep(0.45, 0.85, craters) * 0.55 * lit);
 
     vec3 color = mix(darkBasalt, highLit, lit * 0.94);
 
-    // Animated tectonic plasma fissures across dark hemisphere
-    float fissureWave = abs(craters - 0.54) * 14.0;
-    float fissures = (1.0 - smoothstep(0.0, 0.9, fissureWave)) * (1.0 - lit * 0.7);
-    float fissurePulse = 0.65 + 0.35 * sin(uTime * 2.4 + mare * 8.0);
-    color += uCrimson * fissures * fissurePulse * 0.92;
+    // Animated tectonic fissures
+    float fissureWave = abs(craters - 0.52) * 14.0;
+    float fissures = (1.0 - smoothstep(0.0, 0.88, fissureWave)) * (1.0 - lit * 0.72);
+    float fissurePulse = 0.68 + 0.32 * sin(uTime * 2.2 + mare * 7.0);
+    color += uCrimson * fissures * fissurePulse * 0.85;
 
-    // Terminator scattering + telemetry scan wave
-    color += uCrimson * terminator * (0.32 + surfaceMask * 0.38);
+    color += uCrimson * terminator * (0.3 + surfaceMask * 0.36);
+
     float scanBand = exp(-abs((N.y + 0.4) - fract(uScroll * 1.8 + uTime * 0.09) * 1.8) * 18.0);
-    color += uHotCore * scanBand * (0.16 + uVelocity * 0.42);
+    color += uHotCore * scanBand * (0.14 + uVelocity * 0.36);
 
-    // Eclipse rim light
-    float rimMask = smoothstep(-0.45, 0.85, N.y * 0.65 + dot(N, L) * 0.45 + 0.35);
-    color += uCrimson * fresnel * (0.82 + 0.96 * rimMask);
-    color += mix(uHotCore, vec3(1.0, 0.74, 0.70), 0.45) * razorRim * (0.64 + 0.82 * rimMask);
+    float rimMask = smoothstep(-0.45, 0.85, N.y * 0.65 + ndotl * 0.45 + 0.35);
+    color += uCrimson * fresnel * (0.8 + 0.92 * rimMask);
+    color += mix(uHotCore, vec3(1.0, 0.74, 0.70), 0.45) * razorRim * (0.62 + 0.8 * rimMask);
 
     gl_FragColor = vec4(color, 1.0);
   }
@@ -171,16 +168,15 @@ const haloFragmentShader = /* glsl */ `
     vec2 centered = (vUv - 0.5) * 2.0;
     float d = length(centered);
     float angle = atan(centered.y, centered.x);
-    float flare = 1.0 + 0.09 * sin(angle * 5.0 + uTime * 0.85) + 0.055 * cos(angle * 9.0 - uTime * 1.4);
+    float flare = 1.0 + 0.08 * sin(angle * 5.0 + uTime * 0.85);
 
     float outerGlow = exp(-max(d - 0.49, 0.0) * 4.1) * smoothstep(0.32, 0.55, d);
     float innerEclipse = smoothstep(0.45, 0.53, d);
     float horizonBoost = smoothstep(-0.45, 0.65, centered.y);
-    float pulse = 0.93 + 0.07 * sin(uTime * 1.4);
 
-    float alpha = outerGlow * innerEclipse * (0.56 + 0.44 * horizonBoost) * uIntensity * pulse * flare;
+    float alpha = outerGlow * innerEclipse * (0.56 + 0.44 * horizonBoost) * uIntensity * flare;
     vec3 col = mix(uCrimson, uHotCore, smoothstep(0.64, 0.48, d));
-    gl_FragColor = vec4(col * alpha * 1.42, clamp(alpha, 0.0, 1.0));
+    gl_FragColor = vec4(col * alpha * 1.4, clamp(alpha, 0.0, 1.0));
   }
 `;
 
@@ -205,13 +201,11 @@ const accretionFragmentShader = /* glsl */ `
 
     float band1 = smoothstep(0.58, 0.60, r) * (1.0 - smoothstep(0.605, 0.62, r));
     float band2 = smoothstep(0.74, 0.755, r) * (1.0 - smoothstep(0.76, 0.775, r));
-    float ticks = step(0.62, sin(ang * 48.0 + uTime * 0.6)) * smoothstep(0.67, 0.68, r) * (1.0 - smoothstep(0.70, 0.71, r));
-
     float sweepAngle = mod(ang - uTime * 0.85 - uScroll * 4.5, 6.2831853);
     float sweep = exp(-sweepAngle * 2.4) * smoothstep(0.55, 0.58, r) * (1.0 - smoothstep(0.78, 0.82, r));
 
-    float alpha = (band1 * 0.45 + band2 * 0.28 + ticks * 0.36 + sweep * 0.52);
-    gl_FragColor = vec4(uRingColor, clamp(alpha, 0.0, 0.8));
+    float alpha = band1 * 0.44 + band2 * 0.26 + sweep * 0.5;
+    gl_FragColor = vec4(uRingColor, clamp(alpha, 0.0, 0.78));
   }
 `;
 
@@ -219,10 +213,175 @@ function terrainHeight(x, z) {
   const r1 = Math.sin(x * 0.24 + 0.4) * Math.cos(z * 0.21 - 0.2);
   const r2 = Math.abs(Math.sin(x * 0.52 - z * 0.31 + 1.1));
   const r3 = Math.abs(Math.cos(x * 1.15 + z * 0.88 - 0.7));
-  const r4 = Math.sin(x * 2.4 + z * 2.1) * 0.18;
   const valley = Math.pow(Math.min(Math.abs(x) / 14.0, 1.0), 1.45) * 1.45;
-  const ridge = (1.0 - r2) * 1.85 + (1.0 - r3) * 0.55 + r1 * 0.75 + r4;
+  const ridge = (1.0 - r2) * 1.85 + (1.0 - r3) * 0.55 + r1 * 0.75;
   return ridge * (0.55 + valley * 0.65) - 1.9;
+}
+
+function createNoidSpaceship(wordmarkTex, emblemTex) {
+  const ship = new THREE.Group();
+
+  const hullMat = new THREE.MeshStandardMaterial({
+    color: 0x13161d,
+    metalness: 0.88,
+    roughness: 0.24,
+  });
+  const canopyMat = new THREE.MeshStandardMaterial({
+    color: 0x1e070b,
+    emissive: 0x6b0714,
+    emissiveIntensity: 0.7,
+    metalness: 0.95,
+    roughness: 0.12,
+  });
+  const trimMat = new THREE.LineBasicMaterial({
+    color: 0xff2b3a,
+    transparent: true,
+    opacity: 0.85,
+  });
+  const thrusterMat = new THREE.MeshBasicMaterial({
+    color: 0xff404d,
+    transparent: true,
+    opacity: 0.9,
+    blending: THREE.AdditiveBlending,
+  });
+
+  // Central stealth fuselage (nose pointing along +Z)
+  const noseGeo = new THREE.ConeGeometry(0.32, 1.85, 5);
+  noseGeo.rotateX(Math.PI / 2);
+  noseGeo.scale(1.1, 0.45, 1.0);
+  const nose = new THREE.Mesh(noseGeo, hullMat);
+  nose.position.set(0, 0, 0.55);
+  ship.add(nose);
+  ship.add(new THREE.LineSegments(new THREE.EdgesGeometry(noseGeo), trimMat));
+
+  // Rear reactor body
+  const bodyGeo = new THREE.CylinderGeometry(0.28, 0.36, 0.95, 6);
+  bodyGeo.rotateX(Math.PI / 2);
+  bodyGeo.scale(1.25, 0.52, 1.0);
+  const body = new THREE.Mesh(bodyGeo, hullMat);
+  body.position.set(0, 0, -0.45);
+  ship.add(body);
+
+  // Swept Delta Wings
+  const wingShape = new THREE.Shape();
+  wingShape.moveTo(0.18, 0.35);
+  wingShape.lineTo(1.65, -0.58);
+  wingShape.lineTo(1.42, -0.82);
+  wingShape.lineTo(0.24, -0.55);
+  wingShape.closePath();
+
+  const wingGeo = new THREE.ExtrudeGeometry(wingShape, {
+    depth: 0.045,
+    bevelEnabled: false,
+  });
+  wingGeo.rotateX(-Math.PI / 2);
+
+  const rightWing = new THREE.Mesh(wingGeo, hullMat);
+  rightWing.position.set(0, -0.02, -0.05);
+  rightWing.rotation.z = -0.08;
+  ship.add(rightWing);
+  const rightEdges = new THREE.LineSegments(new THREE.EdgesGeometry(wingGeo), trimMat);
+  rightEdges.position.copy(rightWing.position);
+  rightEdges.rotation.copy(rightWing.rotation);
+  ship.add(rightEdges);
+
+  const leftWing = new THREE.Mesh(wingGeo, hullMat);
+  leftWing.scale.x = -1;
+  leftWing.position.set(0, -0.02, -0.05);
+  leftWing.rotation.z = 0.08;
+  ship.add(leftWing);
+  const leftEdges = new THREE.LineSegments(new THREE.EdgesGeometry(wingGeo), trimMat);
+  leftEdges.scale.x = -1;
+  leftEdges.position.copy(leftWing.position);
+  leftEdges.rotation.copy(leftWing.rotation);
+  ship.add(leftEdges);
+
+  // Cockpit Canopy
+  const canopyGeo = new THREE.SphereGeometry(0.19, 12, 10);
+  canopyGeo.scale(0.85, 0.55, 2.1);
+  const canopy = new THREE.Mesh(canopyGeo, canopyMat);
+  canopy.position.set(0, 0.14, 0.2);
+  ship.add(canopy);
+
+  // Dorsal Twin Fin
+  const finGeo = new THREE.BoxGeometry(0.03, 0.36, 0.52);
+  const finL = new THREE.Mesh(finGeo, hullMat);
+  finL.position.set(-0.26, 0.18, -0.62);
+  finL.rotation.z = 0.28;
+  ship.add(finL);
+  const finR = new THREE.Mesh(finGeo, hullMat);
+  finR.position.set(0.26, 0.18, -0.62);
+  finR.rotation.z = -0.28;
+  ship.add(finR);
+
+  // Twin Ion Thrusters + Exhaust Plumes
+  const nozzleGeo = new THREE.CylinderGeometry(0.09, 0.11, 0.18, 10);
+  nozzleGeo.rotateX(Math.PI / 2);
+  const plumeGeo = new THREE.ConeGeometry(0.11, 0.95, 10);
+  plumeGeo.rotateX(-Math.PI / 2);
+
+  const plumes = [];
+  for (const offsetX of [-0.19, 0.19]) {
+    const nozzle = new THREE.Mesh(nozzleGeo, hullMat);
+    nozzle.position.set(offsetX, -0.01, -0.96);
+    ship.add(nozzle);
+
+    const plume = new THREE.Mesh(plumeGeo, thrusterMat);
+    plume.position.set(offsetX, -0.01, -1.48);
+    ship.add(plume);
+    plumes.push(plume);
+  }
+
+  // Holographic NOID. + ORBIT projection crest hovering directly above the spaceship
+  const crestGroup = new THREE.Group();
+  crestGroup.position.set(0, 0.62, -0.15);
+  ship.add(crestGroup);
+
+  const wordmarkMat = new THREE.MeshBasicMaterial({
+    map: wordmarkTex,
+    transparent: true,
+    opacity: 0.78,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const wordmarkPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.36), wordmarkMat);
+  wordmarkPlane.position.set(-0.18, 0, 0);
+  crestGroup.add(wordmarkPlane);
+
+  const emblemMat = new THREE.MeshBasicMaterial({
+    map: emblemTex,
+    transparent: true,
+    opacity: 0.82,
+    depthWrite: false,
+    side: THREE.DoubleSide,
+  });
+  const emblemPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.33), emblemMat);
+  emblemPlane.position.set(0.76, 0, 0);
+  crestGroup.add(emblemPlane);
+
+  return {
+    group: ship,
+    crestGroup,
+    plumes,
+    trimMat,
+    thrusterMat,
+    canopyMat,
+    dispose() {
+      noseGeo.dispose();
+      bodyGeo.dispose();
+      wingGeo.dispose();
+      canopyGeo.dispose();
+      finGeo.dispose();
+      nozzleGeo.dispose();
+      plumeGeo.dispose();
+      hullMat.dispose();
+      canopyMat.dispose();
+      trimMat.dispose();
+      thrusterMat.dispose();
+      wordmarkMat.dispose();
+      emblemMat.dispose();
+    },
+  };
 }
 
 export function createOrbitScene(container) {
@@ -234,15 +393,16 @@ export function createOrbitScene(container) {
     alpha: false,
     powerPreference: 'high-performance',
   });
-  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompact ? 1.75 : 2));
+  // Capped pixel ratio keeps Retina/4K and mobile GPUs locked smooth
+  renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompact ? 1.25 : 1.4));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.setClearColor(0x030405, 1);
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
-  renderer.toneMappingExposure = 1.14;
+  renderer.toneMappingExposure = 1.12;
   container.appendChild(renderer.domElement);
 
   const scene = new THREE.Scene();
-  scene.fog = new THREE.FogExp2(0x040507, 0.019);
+  scene.fog = new THREE.FogExp2(0x040507, 0.018);
 
   const camera = new THREE.PerspectiveCamera(
     baseFov,
@@ -252,8 +412,7 @@ export function createOrbitScene(container) {
   );
   camera.position.set(0, 1.6, 16.5);
 
-  // Lights
-  scene.add(new THREE.AmbientLight(0x1b1e26, 0.9));
+  scene.add(new THREE.AmbientLight(0x1b1e26, 0.95));
 
   const moonRimLight = new THREE.DirectionalLight(0xe5eaf2, 2.3);
   moonRimLight.position.set(-10, 12, 6);
@@ -267,7 +426,41 @@ export function createOrbitScene(container) {
   planetPointGlow.position.set(0, 2.5, -11);
   scene.add(planetPointGlow);
 
-  // --- 1. THE CRIMSON ECLIPSE PLANET ---
+  // Load brand textures for the background insignia & spaceship hull crest
+  const texLoader = new THREE.TextureLoader();
+  const wordmarkTex = texLoader.load(noidWordmarkUrl);
+  wordmarkTex.colorSpace = THREE.SRGBColorSpace;
+  const emblemTex = texLoader.load(noidLogoUrl);
+  emblemTex.colorSpace = THREE.SRGBColorSpace;
+
+  // --- 1. DEEP-SPACE BACKGROUND NOID SPACESHIP INSIGNIA WATERMARK ---
+  const bgEmblemGroup = new THREE.Group();
+  bgEmblemGroup.position.set(0, 4.4, -22);
+  scene.add(bgEmblemGroup);
+
+  const bgWordmarkMat = new THREE.MeshBasicMaterial({
+    map: wordmarkTex,
+    transparent: true,
+    opacity: 0.14,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const bgWordmarkMesh = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 3.55), bgWordmarkMat);
+  bgWordmarkMesh.position.set(-1.6, 0, 0);
+  bgEmblemGroup.add(bgWordmarkMesh);
+
+  const bgOrbitMat = new THREE.MeshBasicMaterial({
+    map: emblemTex,
+    transparent: true,
+    opacity: 0.18,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const bgOrbitMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.1), bgOrbitMat);
+  bgOrbitMesh.position.set(7.6, 0, 0);
+  bgEmblemGroup.add(bgOrbitMesh);
+
+  // --- 2. THE CRIMSON ECLIPSE PLANET ---
   const planetGroup = new THREE.Group();
   planetGroup.position.set(0, 1.8, -14.5);
   scene.add(planetGroup);
@@ -291,7 +484,7 @@ export function createOrbitScene(container) {
     uHotCore: { value: new THREE.Color(ORBIT_MODES.eclipse.hot) },
   };
 
-  const planetGeo = new THREE.SphereGeometry(6.8, isCompact ? 64 : 96, isCompact ? 64 : 96);
+  const planetGeo = new THREE.SphereGeometry(6.8, 56, 48);
   const planetMat = new THREE.ShaderMaterial({
     vertexShader: planetVertexShader,
     fragmentShader: planetFragmentShader,
@@ -306,7 +499,7 @@ export function createOrbitScene(container) {
     uCrimson: { value: new THREE.Color(ORBIT_MODES.eclipse.crimson) },
     uHotCore: { value: new THREE.Color(ORBIT_MODES.eclipse.hot) },
   };
-  const haloGeo = new THREE.PlaneGeometry(26, 26);
+  const haloGeo = new THREE.PlaneGeometry(25.5, 25.5);
   const haloMat = new THREE.ShaderMaterial({
     vertexShader: haloVertexShader,
     fragmentShader: haloFragmentShader,
@@ -324,7 +517,7 @@ export function createOrbitScene(container) {
     uScroll: { value: 0 },
     uRingColor: { value: new THREE.Color(ORBIT_MODES.eclipse.ring) },
   };
-  const accretionGeo = new THREE.PlaneGeometry(30, 30);
+  const accretionGeo = new THREE.PlaneGeometry(29, 29);
   const accretionMat = new THREE.ShaderMaterial({
     vertexShader: accretionVertexShader,
     fragmentShader: accretionFragmentShader,
@@ -343,16 +536,16 @@ export function createOrbitScene(container) {
   const cageMat = new THREE.LineBasicMaterial({
     color: 0xff2a3a,
     transparent: true,
-    opacity: 0.15,
+    opacity: 0.14,
   });
   const cageLines = new THREE.LineSegments(cageWireGeo, cageMat);
   planetGroup.add(cageLines);
 
-  // --- 2. ORBITAL RINGS, BEACONS & COMET ARCS ---
+  // --- 3. ORBITAL RINGS, BEACONS & COMETS ---
   const ringsGroup = new THREE.Group();
   planetGroup.add(ringsGroup);
 
-  const ringOneGeo = new THREE.TorusGeometry(9.6, 0.026, 16, 220);
+  const ringOneGeo = new THREE.TorusGeometry(9.6, 0.025, 12, 160);
   const ringOneMat = new THREE.MeshBasicMaterial({
     color: 0xff2433,
     transparent: true,
@@ -362,28 +555,27 @@ export function createOrbitScene(container) {
   ringOne.rotation.set(Math.PI * 0.42, -0.38, 0.25);
   ringsGroup.add(ringOne);
 
-  const ringTwoGeo = new THREE.TorusGeometry(11.8, 0.019, 16, 220);
+  const ringTwoGeo = new THREE.TorusGeometry(11.8, 0.018, 12, 160);
   const ringTwoMat = new THREE.MeshBasicMaterial({
     color: 0xff5a66,
     transparent: true,
-    opacity: 0.38,
+    opacity: 0.36,
   });
   const ringTwo = new THREE.Mesh(ringTwoGeo, ringTwoMat);
   ringTwo.rotation.set(Math.PI * 0.48, 0.42, -0.22);
   ringsGroup.add(ringTwo);
 
-  const ringThreeGeo = new THREE.TorusGeometry(14.8, 0.012, 12, 220);
+  const ringThreeGeo = new THREE.TorusGeometry(14.8, 0.012, 8, 150);
   const ringThreeMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,
-    opacity: 0.17,
+    opacity: 0.16,
   });
   const ringThree = new THREE.Mesh(ringThreeGeo, ringThreeMat);
   ringThree.rotation.set(Math.PI * 0.37, 0.15, 0.55);
   ringsGroup.add(ringThree);
 
-  // Glowing sweeping comet trail segments on orbit
-  const cometArcGeo = new THREE.TorusGeometry(10.6, 0.032, 8, 48, Math.PI * 0.28);
+  const cometArcGeo = new THREE.TorusGeometry(10.6, 0.032, 6, 36, Math.PI * 0.28);
   const cometArcMat = new THREE.MeshBasicMaterial({
     color: 0xffffff,
     transparent: true,
@@ -399,7 +591,7 @@ export function createOrbitScene(container) {
 
   const beacons = [];
   const beaconGeo = new THREE.OctahedronGeometry(0.15, 0);
-  const beaconRingGeo = new THREE.TorusGeometry(0.34, 0.015, 8, 32);
+  const beaconRingGeo = new THREE.TorusGeometry(0.34, 0.015, 6, 24);
   for (let i = 0; i < 6; i++) {
     const isPrimary = i % 2 === 0;
     const nodeGroup = new THREE.Group();
@@ -426,12 +618,18 @@ export function createOrbitScene(container) {
     });
   }
 
-  // --- 3. NEAR-CAMERA FOREGROUND HOLOGRAPHIC GYRO ASTROLABE ---
+  // --- 4. 3D NOID ORBITAL SPACESHIP ---
+  const noidShip = createNoidSpaceship(wordmarkTex, emblemTex);
+  noidShip.group.position.set(-4.2, 3.6, 2.2);
+  noidShip.group.scale.setScalar(0.95);
+  scene.add(noidShip.group);
+
+  // --- 5. FOREGROUND GYRO ASTROLABE ---
   const foreGyroGroup = new THREE.Group();
   foreGyroGroup.position.set(0, 2.2, 3.2);
   scene.add(foreGyroGroup);
 
-  const foreRingGeo = new THREE.TorusGeometry(7.4, 0.012, 8, 180);
+  const foreRingGeo = new THREE.TorusGeometry(7.4, 0.012, 6, 130);
   const foreRingMat = new THREE.MeshBasicMaterial({
     color: 0xff2938,
     transparent: true,
@@ -446,7 +644,7 @@ export function createOrbitScene(container) {
   foreRingB.rotation.set(-0.28, -0.35, 0.4);
   foreGyroGroup.add(foreRingB);
 
-  // --- 4. MULTI-DEPTH PARALLAX SPATIAL MONOLITH SHARDS (NEAR / MID / FAR) ---
+  // --- 6. MULTI-DEPTH PARALLAX SPATIAL SHARDS ---
   const shards = [];
   const shardGeo = new THREE.OctahedronGeometry(0.28, 0);
   const shardEdgesGeo = new THREE.EdgesGeometry(shardGeo);
@@ -461,7 +659,6 @@ export function createOrbitScene(container) {
     opacity: 0.78,
   });
 
-  // [x, y, z, scale, parallaxStrength]
   const shardSpecs = [
     [-6.6, 2.9, 4.2, 0.95, 1.4],
     [6.8, 3.5, 2.8, 1.18, 1.3],
@@ -471,8 +668,6 @@ export function createOrbitScene(container) {
     [8.0, 5.6, -3.2, 0.95, 0.7],
     [-3.9, 0.7, 9.2, 0.48, 2.6],
     [4.4, 3.9, 8.8, 0.52, 2.5],
-    [-5.2, 4.1, 7.6, 0.58, 2.1],
-    [3.5, -0.3, 9.6, 0.42, 2.8],
   ];
 
   for (let i = 0; i < shardSpecs.length; i++) {
@@ -493,8 +688,8 @@ export function createOrbitScene(container) {
     });
   }
 
-  // --- 5. KINETIC WARP-SPEED STAR STREAKS ---
-  const warpCount = isCompact ? 110 : 190;
+  // --- 7. KINETIC WARP STAR STREAKS ---
+  const warpCount = isCompact ? 65 : 100;
   const warpPositions = new Float32Array(warpCount * 6);
   const warpSeeds = [];
   for (let i = 0; i < warpCount; i++) {
@@ -520,8 +715,8 @@ export function createOrbitScene(container) {
   const warpLines = new THREE.LineSegments(warpGeo, warpMat);
   scene.add(warpLines);
 
-  // --- 6. DISPLACED LUNAR BASALT RIDGE HORIZON ---
-  const terrainGeo = new THREE.PlaneGeometry(58, 32, isCompact ? 110 : 160, isCompact ? 64 : 96);
+  // --- 8. OPTIMIZED LUNAR BASALT RIDGE HORIZON (72x44) ---
+  const terrainGeo = new THREE.PlaneGeometry(58, 32, isCompact ? 54 : 72, isCompact ? 34 : 44);
   terrainGeo.rotateX(-Math.PI / 2);
 
   const posAttr = terrainGeo.attributes.position;
@@ -554,7 +749,6 @@ export function createOrbitScene(container) {
   const horizonGlowGeo = new THREE.PlaneGeometry(50, 8);
   const horizonGlowMat = new THREE.ShaderMaterial({
     uniforms: {
-      uTime: { value: 0 },
       uCrimson: { value: new THREE.Color(ORBIT_MODES.eclipse.crimson) },
     },
     vertexShader: /* glsl */ `
@@ -570,8 +764,7 @@ export function createOrbitScene(container) {
       void main() {
         float xFade = 1.0 - smoothstep(0.0, 0.5, abs(vUv.x - 0.5));
         float yFade = exp(-abs(vUv.y - 0.35) * 4.5);
-        float alpha = xFade * yFade * 0.48;
-        gl_FragColor = vec4(uCrimson, alpha);
+        gl_FragColor = vec4(uCrimson, xFade * yFade * 0.48);
       }
     `,
     transparent: true,
@@ -582,8 +775,8 @@ export function createOrbitScene(container) {
   horizonGlow.position.set(0, -0.3, -9.2);
   scene.add(horizonGlow);
 
-  // --- 7. DEEP-SPACE STARFIELD & VELOCITY DUST ---
-  const starCount = isCompact ? 1300 : 2200;
+  // --- 9. DEEP-SPACE STARFIELD & VELOCITY DUST ---
+  const starCount = isCompact ? 750 : 1150;
   const starPositions = new Float32Array(starCount * 3);
   const starColors = new Float32Array(starCount * 3);
   for (let i = 0; i < starCount; i++) {
@@ -603,7 +796,7 @@ export function createOrbitScene(container) {
   starGeo.setAttribute('position', new THREE.BufferAttribute(starPositions, 3));
   starGeo.setAttribute('color', new THREE.BufferAttribute(starColors, 3));
   const starMat = new THREE.PointsMaterial({
-    size: 0.15,
+    size: 0.17,
     vertexColors: true,
     transparent: true,
     opacity: 0.9,
@@ -612,7 +805,7 @@ export function createOrbitScene(container) {
   const stars = new THREE.Points(starGeo, starMat);
   scene.add(stars);
 
-  const dustCount = isCompact ? 220 : 380;
+  const dustCount = isCompact ? 130 : 220;
   const dustPos = new Float32Array(dustCount * 3);
   for (let i = 0; i < dustCount; i++) {
     dustPos[i * 3] = (Math.random() - 0.5) * 32;
@@ -623,7 +816,7 @@ export function createOrbitScene(container) {
   dustGeo.setAttribute('position', new THREE.BufferAttribute(dustPos, 3));
   const dustMat = new THREE.PointsMaterial({
     color: 0xff4250,
-    size: 0.085,
+    size: 0.09,
     transparent: true,
     opacity: 0.65,
     blending: THREE.AdditiveBlending,
@@ -693,22 +886,34 @@ export function createOrbitScene(container) {
   }
 
   let onFrameCallback = null;
+  let lastCallbackPx = 999;
+  let lastCallbackPy = 999;
+  let lastCallbackScroll = 999;
 
   function animate() {
     rafId = requestAnimationFrame(animate);
     const delta = Math.min(clock.getDelta(), 0.05);
     const elapsed = clock.elapsedTime;
 
-    currentScroll = THREE.MathUtils.lerp(currentScroll, targetScroll, 0.07);
+    currentScroll = THREE.MathUtils.lerp(currentScroll, targetScroll, 0.075);
     const rawVel = Math.min(Math.abs(currentScroll - prevScroll) * 65, 1.8);
     smoothVelocity = THREE.MathUtils.lerp(smoothVelocity, rawVel, 0.14);
     prevScroll = currentScroll;
 
-    currentPointerX = THREE.MathUtils.lerp(currentPointerX, targetPointerX, 0.068);
-    currentPointerY = THREE.MathUtils.lerp(currentPointerY, targetPointerY, 0.068);
+    currentPointerX = THREE.MathUtils.lerp(currentPointerX, targetPointerX, 0.075);
+    currentPointerY = THREE.MathUtils.lerp(currentPointerY, targetPointerY, 0.075);
 
-    // Notify DOM CSS parallax variables at 60fps without React re-renders
-    onFrameCallback?.(currentPointerX, currentPointerY, currentScroll, smoothVelocity);
+    // Only write CSS variables when pointer or scroll meaningfully changes (saves style recalcs!)
+    if (
+      Math.abs(currentPointerX - lastCallbackPx) > 0.003 ||
+      Math.abs(currentPointerY - lastCallbackPy) > 0.003 ||
+      Math.abs(currentScroll - lastCallbackScroll) > 0.001
+    ) {
+      lastCallbackPx = currentPointerX;
+      lastCallbackPy = currentPointerY;
+      lastCallbackScroll = currentScroll;
+      onFrameCallback?.(currentPointerX, currentPointerY, currentScroll, smoothVelocity);
+    }
 
     // Smooth palette transitions
     planetUniforms.uCrimson.value.lerp(targetPalette.crimson, 0.06);
@@ -725,19 +930,19 @@ export function createOrbitScene(container) {
     shardEdgeMat.color.lerp(targetPalette.ring, 0.06);
     dustMat.color.lerp(targetPalette.dust, 0.06);
     warpMat.color.lerp(targetPalette.hot, 0.06);
+    noidShip.trimMat.color.lerp(targetPalette.ring, 0.06);
+    noidShip.thrusterMat.color.lerp(targetPalette.hot, 0.06);
     eclipseBackLight.color.lerp(targetPalette.crimson, 0.06);
     planetPointGlow.color.lerp(targetPalette.crimson, 0.06);
 
     const pose = sampleWaypoints(currentScroll);
 
-    // Dynamic warp FOV when scrolling fast
-    const targetFov = baseFov + smoothVelocity * 5.2;
-    if (Math.abs(camera.fov - targetFov) > 0.05) {
+    const targetFov = baseFov + smoothVelocity * 4.5;
+    if (Math.abs(camera.fov - targetFov) > 0.15) {
       camera.fov = THREE.MathUtils.lerp(camera.fov, targetFov, 0.12);
       camera.updateProjectionMatrix();
     }
 
-    // Stronger stereoscopic pointer camera glide
     camera.position.set(
       pose.camX + currentPointerX * 1.65,
       pose.camY + currentPointerY * 0.95,
@@ -749,7 +954,28 @@ export function createOrbitScene(container) {
       pose.lookZ
     );
     camera.lookAt(tempLookTarget);
-    camera.rotation.z += pose.roll + currentPointerX * 0.026;
+    camera.rotation.z += pose.roll + currentPointerX * 0.025;
+
+    // Deep-Space Background NOID. + ORBIT Insignia Parallax
+    bgEmblemGroup.position.x = -currentPointerX * 0.75 + Math.sin(elapsed * 0.15) * 0.4;
+    bgEmblemGroup.position.y = 4.5 + currentPointerY * 0.45 - currentScroll * 1.4;
+    bgEmblemGroup.lookAt(camera.position);
+
+    // NOID Orbital Interceptor Spaceship flight choreography
+    const shipOrbitAngle = currentScroll * Math.PI * 1.65 + elapsed * 0.18;
+    const shipX = Math.sin(shipOrbitAngle) * 5.6 + currentPointerX * 1.4;
+    const shipY = 3.25 + Math.cos(elapsed * 0.9) * 0.28 + Math.sin(currentScroll * Math.PI) * 1.8 + currentPointerY * 0.8;
+    const shipZ = 1.6 + Math.cos(shipOrbitAngle) * 4.8;
+    noidShip.group.position.set(shipX, shipY, shipZ);
+    noidShip.group.rotation.y = Math.atan2(Math.cos(shipOrbitAngle) * 5.6, -Math.sin(shipOrbitAngle) * 4.8);
+    noidShip.group.rotation.z = -Math.cos(shipOrbitAngle) * 0.35 - currentPointerX * 0.25;
+    noidShip.group.rotation.x = Math.sin(elapsed * 0.8) * 0.08 + smoothVelocity * 0.22;
+    noidShip.crestGroup.lookAt(camera.position);
+
+    const pulseScale = 1.0 + Math.sin(elapsed * 18.0) * 0.14 + smoothVelocity * 1.1;
+    for (const p of noidShip.plumes) {
+      p.scale.set(1.0, 1.0, pulseScale);
+    }
 
     // Far-Plane Planet + Rings + Cage
     planetGroup.position.set(
@@ -780,7 +1006,7 @@ export function createOrbitScene(container) {
       b.subRing.rotation.z = elapsed * 2.2;
     }
 
-    // Near-Camera Holographic Gyro Astrolabe (strong foreground parallax)
+    // Foreground Holo Astrolabe
     foreGyroGroup.position.x = currentPointerX * -1.45;
     foreGyroGroup.position.y = 2.1 + currentPointerY * -0.95 - currentScroll * 1.2;
     foreRingA.rotation.z = elapsed * 0.08 + currentScroll * 1.2;
@@ -800,7 +1026,7 @@ export function createOrbitScene(container) {
       s.group.rotation.x = Math.sin(elapsed * 0.38 + s.phase) * 0.45 + currentPointerY * 0.25;
     }
 
-    // Kinetic Warp-Speed Star Streaks
+    // Kinetic Warp Star Streaks
     const wAttr = warpGeo.attributes.position;
     const wArr = wAttr.array;
     const speedFactor = 0.6 + smoothVelocity * 14.0;
@@ -822,7 +1048,6 @@ export function createOrbitScene(container) {
     wAttr.needsUpdate = true;
     warpMat.opacity = 0.14 + Math.min(smoothVelocity * 0.52, 0.62);
 
-    // Foreground Lunar Basalt Ridge Parallax
     terrainMesh.position.x = currentPointerX * 0.85;
     terrainMesh.position.y = -1.65 - currentScroll * 2.5 + currentPointerY * 0.3;
     horizonGlow.position.y = -0.3 - currentScroll * 1.4;
@@ -830,7 +1055,6 @@ export function createOrbitScene(container) {
 
     stars.rotation.y = elapsed * 0.009 + currentPointerX * 0.06;
     stars.rotation.x = currentPointerY * 0.03;
-    starMat.size = 0.15 + smoothVelocity * 0.14;
     dust.rotation.y = -elapsed * (0.018 + smoothVelocity * 0.06) + currentScroll * 0.45;
     dust.position.x = currentPointerX * 1.1;
 
@@ -853,7 +1077,7 @@ export function createOrbitScene(container) {
     const mobile = width < 760;
     camera.aspect = width / height;
     camera.updateProjectionMatrix();
-    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.75 : 2));
+    renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, mobile ? 1.25 : 1.4));
     renderer.setSize(width, height);
   }
 
@@ -882,6 +1106,11 @@ export function createOrbitScene(container) {
     dispose() {
       cancelAnimationFrame(rafId);
       window.removeEventListener('resize', onResize);
+      wordmarkTex.dispose();
+      emblemTex.dispose();
+      bgWordmarkMat.dispose();
+      bgOrbitMat.dispose();
+      noidShip.dispose();
       planetGeo.dispose();
       planetMat.dispose();
       haloGeo.dispose();

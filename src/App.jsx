@@ -71,18 +71,25 @@ export default function App() {
     );
     sections.forEach((sec) => observer.observe(sec));
 
+    let spotlightRaf = 0;
     const handleCardSpotlight = (e) => {
       const card = e.target.closest?.('.project-card, .service-card, .pillar-card');
-      if (!card) return;
-      const rect = card.getBoundingClientRect();
-      const x = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 100;
-      const y = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 100;
-      card.style.setProperty('--mx', `${x.toFixed(1)}%`);
-      card.style.setProperty('--my', `${y.toFixed(1)}%`);
+      if (!card || spotlightRaf) return;
+      const cx = e.clientX;
+      const cy = e.clientY;
+      spotlightRaf = requestAnimationFrame(() => {
+        spotlightRaf = 0;
+        const rect = card.getBoundingClientRect();
+        const x = ((cx - rect.left) / Math.max(rect.width, 1)) * 100;
+        const y = ((cy - rect.top) / Math.max(rect.height, 1)) * 100;
+        card.style.setProperty('--mx', `${x.toFixed(1)}%`);
+        card.style.setProperty('--my', `${y.toFixed(1)}%`);
+      });
     };
     window.addEventListener('pointermove', handleCardSpotlight, { passive: true });
 
     return () => {
+      if (spotlightRaf) cancelAnimationFrame(spotlightRaf);
       window.removeEventListener('scroll', updateActive);
       window.removeEventListener('resize', updateActive);
       window.removeEventListener('pointermove', handleCardSpotlight);
