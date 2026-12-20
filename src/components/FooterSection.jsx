@@ -1,5 +1,6 @@
 import React from 'react';
 import noidLogo from '../assets/noid-logo.webp';
+import noidWordmark from '../assets/noid-wordmark.png';
 
 export default function FooterSection() {
   return (
@@ -7,10 +8,11 @@ export default function FooterSection() {
       <div className="footer">
         <span className="footer-rule" aria-hidden="true" />
         <div className="footer-brand">
-          <span className="footer-mark" aria-hidden="true">
-            N
-          </span>
-          <b>NOID</b>
+          <img
+            src={noidWordmark}
+            alt="NOID."
+            className="footer-noid-logo"
+          />
           <img
             src={noidLogo}
             alt="ORBIT"

@@ -1,5 +1,6 @@
 import React from 'react';
 import noidLogo from '../assets/noid-logo.webp';
+import noidWordmark from '../assets/noid-wordmark.png';
 
 export default function HeroSection({ handle, onHandleChange, onExploreOrbit, onOpenSubscribe }) {
   const cleanHandle = handle.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'yourname';
@@ -9,8 +10,8 @@ export default function HeroSection({ handle, onHandleChange, onExploreOrbit, on
       <div className="hero-stage-inner">
         <div className="hero-badge-row">
           <span className="hero-kicker-pill">
+            <img src={noidWordmark} alt="NOID." className="hero-noid-logo" />
             <img src={noidLogo} alt="ORBIT" className="hero-kicker-logo" />
-            <span>NOID ORBIT</span>
             <i aria-hidden="true">/</i>
             <span className="kicker-mono">SPATIAL IDENTITY STOREFRONT</span>
           </span>

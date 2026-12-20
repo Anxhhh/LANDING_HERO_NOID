@@ -222,15 +222,15 @@ canvas {
 .noid-hud-wordmark {
   display: inline-flex;
   align-items: center;
-  gap: 7px;
+  gap: 8px;
 }
 
-.noid-hud-wordmark strong {
-  font-family: var(--font-display);
-  font-size: 18px;
-  font-weight: 700;
-  letter-spacing: 0.1em;
-  color: #fff;
+.noid-wordmark-img {
+  height: 17px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 1px 6px rgba(255, 255, 255, 0.16));
 }
 
 .noid-orbit-emblem {
@@ -558,6 +558,13 @@ canvas {
   font-weight: 700;
   letter-spacing: 0.12em;
   color: #fff;
+}
+
+.hero-noid-logo {
+  height: 14px;
+  width: auto;
+  display: block;
+  object-fit: contain;
 }
 
 .hero-kicker-logo {
@@ -2318,41 +2325,20 @@ canvas {
 .footer-brand {
   display: flex;
   align-items: center;
-  gap: 8px;
+  gap: 10px;
   color: #fff;
 }
 
-.footer-mark {
-  position: relative;
-  display: grid;
-  place-items: center;
-  color: #fff;
-  font-family: var(--font-display);
-  font-size: 34px;
-  font-weight: 700;
-  line-height: 1;
-  letter-spacing: -0.1em;
-}
-
-.footer-mark::after {
-  content: "";
-  position: absolute;
-  top: 4px;
-  right: 1px;
-  width: 5px;
-  height: 26px;
-  transform: skew(-19deg);
-  background: #ff2938;
-}
-
-.footer-brand > b {
-  font-family: var(--font-display);
-  font-size: 24px;
-  letter-spacing: 0.1em;
+.footer-noid-logo {
+  height: 24px;
+  width: auto;
+  display: block;
+  object-fit: contain;
+  filter: drop-shadow(0 2px 10px rgba(255, 255, 255, 0.15));
 }
 
 .footer-orbit-logo {
-  height: 22px;
+  height: 24px;
   width: auto;
   display: block;
 }
@@ -3064,8 +3050,12 @@ canvas {
     padding: 10px 12px;
   }
 
-  .noid-hud-wordmark strong {
-    font-size: 15px;
+  .noid-wordmark-img {
+    height: 14px;
+  }
+
+  .footer-noid-logo {
+    height: 20px;
   }
 
   .subscribe-utility-trigger {

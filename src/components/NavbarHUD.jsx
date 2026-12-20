@@ -1,6 +1,7 @@
 import React from 'react';
 import { CHAPTERS } from '../three/OrbitScene';
 import noidLogo from '../assets/noid-logo.webp';
+import noidWordmark from '../assets/noid-wordmark.png';
 
 export default function NavbarHUD({
   activeChapter,
@@ -23,11 +24,12 @@ export default function NavbarHUD({
           }}
           aria-label="NOID ORBIT Home"
         >
-          <span className="noid-geo-mark" aria-hidden="true">
-            N
-          </span>
           <span className="noid-hud-wordmark">
-            <strong>NOID</strong>
+            <img
+              className="noid-wordmark-img"
+              src={noidWordmark}
+              alt="NOID."
+            />
             <img
               className="noid-orbit-emblem"
               src={noidLogo}
