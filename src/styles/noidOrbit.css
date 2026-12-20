@@ -2933,16 +2933,252 @@ canvas {
 }
 
 /* =========================================================
-   FUTURISTIC SPATIAL THEME MODES & HOLOGRAPHIC OVERLAYS
+   FUTURISTIC SPATIAL THEME MODES & SCROLL / POPUP FX
    ========================================================= */
+
+/* 1. NOVA UNIVERSE: Solar Flare / Molten Gold & Amber Feel */
 .theme-mode-supernova {
-  --noid-red: #ff5c28;
-  --noid-red-bright: #ff8e42;
+  --noid-red: #ff6a1a;
+  --noid-red-bright: #ffc44d;
 }
 
+.theme-mode-supernova .btn-primary,
+.theme-mode-supernova .link-mode-segmented button.is-active,
+.theme-mode-supernova .product-popup-cta {
+  background: linear-gradient(105deg, #ff9f1c 0%, #ff5400 100%);
+  box-shadow: 0 8px 26px rgba(255, 115, 29, 0.35);
+}
+
+.theme-mode-supernova .noid-hud-inner,
+.theme-mode-supernova .projects-section,
+.theme-mode-supernova .services-section,
+.theme-mode-supernova .profile-shell,
+.theme-mode-supernova .product-popup-card {
+  border-color: rgba(255, 179, 71, 0.38);
+  box-shadow:
+    0 24px 60px rgba(0, 0, 0, 0.55),
+    0 0 38px rgba(255, 115, 29, 0.16),
+    inset 0 1px 0 rgba(255, 224, 138, 0.18);
+}
+
+.theme-mode-supernova .section-eyebrow,
+.theme-mode-supernova .project-kicker,
+.theme-mode-supernova .service-kicker,
+.theme-mode-supernova .product-popup-kicker {
+  color: #ffc44d;
+  border-color: rgba(255, 179, 71, 0.45);
+}
+
+.theme-mode-supernova .collab-banner {
+  border-left-color: #ff9f1c;
+}
+
+.theme-mode-supernova .collab-button {
+  background: linear-gradient(105deg, #ff7b00, #d9480f);
+  border-color: rgba(255, 180, 70, 0.75);
+  box-shadow: 0 3px 0 #7c2d12;
+}
+
+/* 2. VOID UNIVERSE: Out-of-the-Box Cyber Singularity / Quantum Blueprint OS */
 .theme-mode-void {
   --noid-red: #38bdf8;
-  --noid-red-bright: #7dd3fc;
+  --noid-red-bright: #c084fc;
+}
+
+.theme-mode-void .noid-hud-inner {
+  border-radius: 10px;
+  border-color: rgba(56, 189, 248, 0.42);
+  background:
+    repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.03) 0 1px, transparent 1px 4px),
+    rgba(4, 7, 16, 0.86);
+  box-shadow: 0 0 28px rgba(56, 189, 248, 0.18), inset 0 1px 0 rgba(192, 132, 252, 0.25);
+}
+
+.theme-mode-void .profile-shell,
+.theme-mode-void .projects-section,
+.theme-mode-void .services-section,
+.theme-mode-void .project-card,
+.theme-mode-void .service-card,
+.theme-mode-void .collab-banner,
+.theme-mode-void .claim-bar,
+.theme-mode-void .product-popup-card,
+.theme-mode-void .spatial-reactor-dock {
+  border-radius: 6px;
+  border-color: rgba(56, 189, 248, 0.4);
+  background:
+    repeating-linear-gradient(0deg, rgba(56, 189, 248, 0.025) 0 1px, transparent 1px 5px),
+    linear-gradient(145deg, rgba(8, 13, 28, 0.94), rgba(4, 6, 14, 0.97));
+  box-shadow:
+    0 20px 54px rgba(0, 0, 0, 0.65),
+    0 0 32px rgba(56, 189, 248, 0.12),
+    inset 0 0 0 1px rgba(168, 85, 247, 0.12);
+}
+
+.theme-mode-void .btn-primary,
+.theme-mode-void .link-mode-segmented button.is-active,
+.theme-mode-void .product-popup-cta,
+.theme-mode-void .collab-button {
+  border-radius: 4px;
+  clip-path: polygon(10px 0, 100% 0, 100% calc(100% - 10px), calc(100% - 10px) 100%, 0 100%, 0 10px);
+  background: linear-gradient(105deg, #38bdf8 0%, #818cf8 55%, #c084fc 100%);
+  color: #030712;
+  font-family: var(--font-mono);
+  letter-spacing: 0.04em;
+  box-shadow: 0 0 26px rgba(56, 189, 248, 0.35);
+}
+
+.theme-mode-void .btn-outline,
+.theme-mode-void .project-link,
+.theme-mode-void .service-explore-btn,
+.theme-mode-void .noid-promo-pill {
+  border-radius: 4px;
+  border-color: rgba(56, 189, 248, 0.55);
+  font-family: var(--font-mono);
+}
+
+.theme-mode-void .section-heading h2,
+.theme-mode-void .profile-display-name,
+.theme-mode-void .collab-copy b,
+.theme-mode-void .product-popup-body h4 {
+  font-family: var(--font-mono);
+  letter-spacing: -0.02em;
+  text-shadow: 0 0 18px rgba(56, 189, 248, 0.35);
+}
+
+.theme-mode-void .avatar-wrap {
+  border-radius: 10px;
+  background: linear-gradient(135deg, #38bdf8, #a855f7);
+  box-shadow: 0 0 28px rgba(56, 189, 248, 0.4);
+}
+
+.theme-mode-void .avatar-wrap::before,
+.theme-mode-void .avatar-fallback {
+  border-radius: 8px;
+}
+
+.theme-mode-void .section-eyebrow,
+.theme-mode-void .project-kicker,
+.theme-mode-void .service-kicker,
+.theme-mode-void .product-popup-kicker,
+.theme-mode-void .telemetry-dot {
+  color: #7dd3fc;
+  border-color: rgba(56, 189, 248, 0.45);
+}
+
+.theme-mode-void .orbit-scangrid {
+  background-image:
+    linear-gradient(rgba(56, 189, 248, 0.06) 1px, transparent 1px),
+    linear-gradient(90deg, rgba(56, 189, 248, 0.06) 1px, transparent 1px);
+  background-size: 44px 44px;
+}
+
+/* 3. ENHANCED SCROLL REVEAL & 3D CARD CHOREOGRAPHY */
+.orbit-section .project-card,
+.orbit-section .service-card,
+.orbit-section .profile-device-frame,
+.orbit-section .collab-banner {
+  opacity: 0;
+  transform: perspective(1000px) translate3d(0, 42px, 0) rotateX(8deg) scale(0.95);
+  transition:
+    opacity 0.65s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.72s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.22s ease,
+    box-shadow 0.24s ease;
+}
+
+.orbit-section.is-in-view .project-card,
+.orbit-section.is-in-view .service-card,
+.orbit-section.is-in-view .profile-device-frame,
+.orbit-section.is-in-view .collab-banner {
+  opacity: 1;
+  transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+}
+
+.orbit-section.is-in-view .project-card:nth-child(2),
+.orbit-section.is-in-view .service-card:nth-child(2) {
+  transition-delay: 0.09s;
+}
+
+.orbit-section.is-in-view .project-card:nth-child(3),
+.orbit-section.is-in-view .service-card:nth-child(3) {
+  transition-delay: 0.17s;
+}
+
+.orbit-section.is-in-view .project-card:nth-child(4) {
+  transition-delay: 0.24s;
+}
+
+.orbit-section.is-in-view .project-card:hover,
+.orbit-section.is-in-view .service-card:hover {
+  transform: perspective(1000px) translate3d(0, -6px, 0) rotateX(2deg) scale(1.015);
+}
+
+/* 4. POP-UP HOLOGRAPHIC SCAN BEAM & CORNER BRACKETS */
+.popup-scan-beam {
+  position: absolute;
+  left: 0;
+  right: 0;
+  height: 36px;
+  top: -36px;
+  background: linear-gradient(180deg, transparent, rgba(243, 35, 48, 0.22), transparent);
+  pointer-events: none;
+  animation: popup-laser 2.8s linear infinite;
+}
+
+.theme-mode-supernova .popup-scan-beam {
+  background: linear-gradient(180deg, transparent, rgba(255, 196, 77, 0.24), transparent);
+}
+
+.theme-mode-void .popup-scan-beam {
+  background: linear-gradient(180deg, transparent, rgba(56, 189, 248, 0.28), transparent);
+}
+
+@keyframes popup-laser {
+  0% { top: -36px; opacity: 0; }
+  15% { opacity: 1; }
+  85% { opacity: 1; }
+  100% { top: 100%; opacity: 0; }
+}
+
+.popup-bracket {
+  position: absolute;
+  width: 10px;
+  height: 10px;
+  border-color: var(--noid-red-bright);
+  border-style: solid;
+  border-width: 0;
+  pointer-events: none;
+}
+
+.popup-bracket.tl {
+  top: 6px;
+  left: 6px;
+  border-top-width: 2px;
+  border-left-width: 2px;
+}
+
+.popup-bracket.br {
+  bottom: 6px;
+  right: 6px;
+  border-bottom-width: 2px;
+  border-right-width: 2px;
+}
+
+.share-sheet-panel,
+.subscribe-sheet-panel,
+.noid-modal-panel {
+  animation: modal-warp-in 0.3s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+}
+
+@keyframes modal-warp-in {
+  from {
+    opacity: 0;
+    transform: perspective(1000px) translate3d(0, 26px, 0) rotateX(6deg) scale(0.95);
+  }
+  to {
+    opacity: 1;
+    transform: perspective(1000px) translate3d(0, 0, 0) rotateX(0deg) scale(1);
+  }
 }
 
 .orbit-scangrid {

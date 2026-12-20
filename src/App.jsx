@@ -145,6 +145,7 @@ export default function App() {
   const handleModeChange = useCallback((mode) => {
     spatialAudio.unlock();
     setOrbitMode(mode);
+    spatialAudio.setMode(mode);
     spatialAudio.playTransitionOneShot(mode === 'eclipse' ? 0 : mode === 'supernova' ? 2 : 4);
   }, []);
 
@@ -205,6 +206,7 @@ export default function App() {
       <main className="orbit-main-flow">
         <HeroSection
           handle={handle}
+          orbitMode={orbitMode}
           onHandleChange={setHandle}
           onExploreOrbit={() => jumpToSection('identity')}
           onOpenSubscribe={() => {
@@ -237,6 +239,7 @@ export default function App() {
 
       <ProductPopup
         product={popupProduct}
+        orbitMode={orbitMode}
         onClose={() => setPopupProduct(null)}
         onEnquire={handleEnquireFromPopup}
         autoHideMs={6000}

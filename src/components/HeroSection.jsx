@@ -1,20 +1,28 @@
 import React from 'react';
+import { ORBIT_MODES } from '../three/OrbitScene';
 
-export default function HeroSection({ handle, onHandleChange, onExploreOrbit, onOpenSubscribe }) {
+export default function HeroSection({
+  handle,
+  orbitMode = 'eclipse',
+  onHandleChange,
+  onExploreOrbit,
+  onOpenSubscribe,
+}) {
   const cleanHandle = handle.trim().toLowerCase().replace(/[^a-z0-9-_]/g, '') || 'yourname';
+  const modeInfo = ORBIT_MODES[orbitMode] || ORBIT_MODES.eclipse;
 
   return (
     <section id="hero" className="orbit-section hero-stage is-in-view" aria-label="Hero">
-      {/* Floating spatial communication callouts (Image 1 style) */}
+      {/* Mode-reactive floating spatial communication callouts */}
       <div className="hero-float-node hero-float-left" aria-hidden="true">
-        <span className="float-node-tag">COMM // QUANTUM UPLINK</span>
-        <strong>HITBYACID ⇄ NOID</strong>
-        <small>LIVE ENCRYPTED RELAY</small>
+        <span className="float-node-tag">{modeInfo.commTag}</span>
+        <strong>{modeInfo.planeName} ⇄ NOID</strong>
+        <small>{modeInfo.commSub}</small>
       </div>
 
       <div className="hero-float-node hero-float-right" aria-hidden="true">
-        <span className="float-node-tag">TELEMETRY // LIVE</span>
-        <strong>CORONA SYNC 99.9%</strong>
+        <span className="float-node-tag">TELEMETRY // {modeInfo.label}</span>
+        <strong>{modeInfo.telemetryTitle}</strong>
         <small>480 KM DEEP ORBIT</small>
       </div>
 

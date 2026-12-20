@@ -15,29 +15,50 @@ export const ORBIT_MODES = {
   eclipse: {
     id: 'eclipse',
     label: 'ECLIPSE',
+    planeName: 'HITBYACID',
+    commTag: 'COMM // QUANTUM UPLINK',
+    commSub: 'LIVE ENCRYPTED RELAY',
+    telemetryTitle: 'CORONA SYNC 99.9%',
     crimson: '#f32330',
     deep: '#5c030c',
     hot: '#ff5d68',
     ring: '#ff2433',
     dust: '#ff4250',
+    wingmanTrim: '#39ff88',
+    wingmanGlow: '#5effa6',
+    signalColor: '#4bff9c',
   },
   supernova: {
     id: 'supernova',
     label: 'NOVA',
-    crimson: '#ff4d1c',
-    deep: '#6b1200',
-    hot: '#ffb35c',
-    ring: '#ff6a2b',
-    dust: '#ff9642',
+    planeName: 'SAHIL',
+    commTag: 'SOLAR // FLARE LINK',
+    commSub: 'HELIOSPHERE PLASMA STREAM',
+    telemetryTitle: 'SOLAR FLUX 142.8 GW',
+    crimson: '#ff5e14',
+    deep: '#6b1400',
+    hot: '#ffc44d',
+    ring: '#ff7b24',
+    dust: '#ffb347',
+    wingmanTrim: '#ffd166',
+    wingmanGlow: '#ffe08a',
+    signalColor: '#ffb703',
   },
   void: {
     id: 'void',
     label: 'VOID',
-    crimson: '#e11d48',
-    deep: '#190a2e',
+    planeName: 'ANXHH',
+    commTag: 'ANOMALY // ZERO-G',
+    commSub: 'SINGULARITY EVENT HORIZON',
+    telemetryTitle: 'PHASE DRIFT 0.004 MS',
+    crimson: '#a855f7',
+    deep: '#0b041c',
     hot: '#38bdf8',
     ring: '#38bdf8',
     dust: '#7dd3fc',
+    wingmanTrim: '#38bdf8',
+    wingmanGlow: '#c084fc',
+    signalColor: '#38bdf8',
   },
 };
 
@@ -433,6 +454,30 @@ function createStealthPlane({
     const badgePlane = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 0.54), badgeMat);
     crestGroup.add(badgePlane);
     extraDisposables.push(badgeTex, badgeMat);
+
+    return {
+      group: ship,
+      crestGroup,
+      plumes,
+      trimMat,
+      thrusterMat,
+      canopyMat,
+      badgeMat,
+      dispose() {
+        noseGeo.dispose();
+        bodyGeo.dispose();
+        wingGeo.dispose();
+        canopyGeo.dispose();
+        finGeo.dispose();
+        nozzleGeo.dispose();
+        plumeGeo.dispose();
+        hullMat.dispose();
+        canopyMat.dispose();
+        trimMat.dispose();
+        thrusterMat.dispose();
+        for (const d of extraDisposables) d.dispose();
+      },
+    };
   }
 
   return {
@@ -442,6 +487,7 @@ function createStealthPlane({
     trimMat,
     thrusterMat,
     canopyMat,
+    badgeMat: null,
     dispose() {
       noseGeo.dispose();
       bodyGeo.dispose();
@@ -517,7 +563,18 @@ export function createOrbitScene(container) {
     hot: new THREE.Color(ORBIT_MODES.eclipse.hot),
     ring: new THREE.Color(ORBIT_MODES.eclipse.ring),
     dust: new THREE.Color(ORBIT_MODES.eclipse.dust),
+    wingmanTrim: new THREE.Color(ORBIT_MODES.eclipse.wingmanTrim),
+    wingmanGlow: new THREE.Color(ORBIT_MODES.eclipse.wingmanGlow),
+    signalColor: new THREE.Color(ORBIT_MODES.eclipse.signalColor),
   };
+
+  // Pre-build textures for all 3 wingman plane names so mode switching is instant
+  const wingmanBadgeTextures = {
+    eclipse: createTextBadgeTexture(ORBIT_MODES.eclipse.planeName, ORBIT_MODES.eclipse.wingmanTrim),
+    supernova: createTextBadgeTexture(ORBIT_MODES.supernova.planeName, ORBIT_MODES.supernova.wingmanTrim),
+    void: createTextBadgeTexture(ORBIT_MODES.void.planeName, ORBIT_MODES.void.wingmanTrim),
+  };
+  let activeModeId = 'eclipse';
 
   const planetUniforms = {
     uTime: { value: 0 },
@@ -731,6 +788,8 @@ export function createOrbitScene(container) {
     signalPulses.push({
       mesh: pulseMesh,
       haloRing,
+      mat: pMat,
+      isWingmanColor: i % 2 === 0,
       offset: i / 6,
     });
   }
@@ -1055,6 +1114,13 @@ export function createOrbitScene(container) {
     shockwaveMat.color.lerp(targetPalette.hot, 0.06);
     noidShip.trimMat.color.lerp(targetPalette.ring, 0.06);
     noidShip.thrusterMat.color.lerp(targetPalette.hot, 0.06);
+    hitByAcidShip.trimMat.color.lerp(targetPalette.wingmanTrim, 0.08);
+    hitByAcidShip.thrusterMat.color.lerp(targetPalette.wingmanGlow, 0.08);
+    signalLineMat.color.lerp(targetPalette.signalColor, 0.08);
+    lockRingMat.color.lerp(targetPalette.signalColor, 0.08);
+    for (const sp of signalPulses) {
+      sp.mat.color.lerp(sp.isWingmanColor ? targetPalette.signalColor : targetPalette.hot, 0.08);
+    }
     eclipseBackLight.color.lerp(targetPalette.crimson, 0.06);
     planetPointGlow.color.lerp(targetPalette.crimson, 0.06);
 
@@ -1079,14 +1145,17 @@ export function createOrbitScene(container) {
     camera.lookAt(tempLookTarget);
     camera.rotation.z += pose.roll + currentPointerX * 0.025;
 
-    // --- TWIN SPACECRAFT FORMATION: HITBYACID -> SIGNAL -> NOID ---
-    const spreadX = isCompact ? 2.5 : 4.4;
-    const drift = Math.sin(elapsed * 0.65 + currentScroll * 3.4) * 1.15;
+    const isNova = activeModeId === 'supernova';
+    const isVoid = activeModeId === 'void';
+    const modeSpeedMult = isNova ? 1.45 : isVoid ? 0.78 : 1.0;
 
-    // HITBYACID plane (left/upper-left orbital wingman emitting signal)
+    // --- TWIN SPACECRAFT FORMATION ---
+    const spreadX = isCompact ? 2.5 : 4.4;
+    const drift = Math.sin(elapsed * 0.65 * modeSpeedMult + currentScroll * 3.4) * (isNova ? 1.45 : 1.15);
+
     const acidX = -spreadX + drift * 0.85 + Math.sin(currentScroll * Math.PI * 1.4) * 1.5 + currentPointerX * 1.45;
-    const acidY = 3.85 + Math.sin(elapsed * 1.15) * 0.42 + currentScroll * 2.4 + currentPointerY * 0.85;
-    const acidZ = 2.6 + Math.cos(elapsed * 0.65 + currentScroll * 2.0) * 1.8;
+    const acidY = 3.85 + Math.sin(elapsed * 1.15 * modeSpeedMult) * (isNova ? 0.62 : 0.42) + currentScroll * 2.4 + currentPointerY * 0.85;
+    const acidZ = 2.6 + Math.cos(elapsed * 0.65 * modeSpeedMult + currentScroll * 2.0) * 1.8;
     hitByAcidShip.group.position.set(acidX, acidY, acidZ);
     hitByAcidShip.group.rotation.set(
       Math.sin(elapsed * 0.95) * 0.12 + smoothVelocity * 0.2,
@@ -1095,10 +1164,9 @@ export function createOrbitScene(container) {
     );
     hitByAcidShip.crestGroup.lookAt(camera.position);
 
-    // NOID plane (right/lead orbital craft receiving the live signal)
     const noidX = spreadX - drift * 0.72 - Math.sin(currentScroll * Math.PI * 1.2) * 1.3 + currentPointerX * 1.65;
-    const noidY = 3.45 + Math.cos(elapsed * 1.05) * 0.44 + currentScroll * 2.6 + currentPointerY * 0.9;
-    const noidZ = 2.9 - Math.sin(elapsed * 0.65 + currentScroll * 2.0) * 1.7;
+    const noidY = 3.45 + Math.cos(elapsed * 1.05 * modeSpeedMult) * (isNova ? 0.62 : 0.44) + currentScroll * 2.6 + currentPointerY * 0.9;
+    const noidZ = 2.9 - Math.sin(elapsed * 0.65 * modeSpeedMult + currentScroll * 2.0) * 1.7;
     noidShip.group.position.set(noidX, noidY, noidZ);
     noidShip.group.rotation.set(
       Math.cos(elapsed * 0.9) * 0.12 + smoothVelocity * 0.22,
@@ -1107,21 +1175,21 @@ export function createOrbitScene(container) {
     );
     noidShip.crestGroup.lookAt(camera.position);
     noidReceiveRing.lookAt(camera.position);
-    const lockScale = 0.88 + Math.sin(elapsed * 3.8) * 0.14;
+    const lockScale = 0.88 + Math.sin(elapsed * 3.8 * modeSpeedMult) * 0.14;
     noidReceiveRing.scale.setScalar(lockScale);
     lockRingMat.opacity = 0.32 + Math.abs(Math.sin(elapsed * 3.8)) * 0.36;
 
-    const pulseScale = 1.0 + Math.sin(elapsed * 18.0) * 0.14 + smoothVelocity * 1.1;
+    const pulseScale = 1.0 + Math.sin(elapsed * 18.0) * 0.14 + smoothVelocity * 1.1 + (isNova ? 0.35 : 0);
     for (const p of noidShip.plumes) p.scale.set(1.0, 1.0, pulseScale);
     for (const p of hitByAcidShip.plumes) p.scale.set(1.0, 1.0, pulseScale);
 
-    // Dynamic Quadratic Signal Transfer Arc from HITBYACID -> NOID
+    // Dynamic Quadratic Signal Transfer Arc
     const p0 = hitByAcidShip.group.position;
     const p2 = noidShip.group.position;
     tempMid.set(
       (p0.x + p2.x) * 0.5,
-      (p0.y + p2.y) * 0.5 + 1.35 + Math.sin(elapsed * 2.2) * 0.25,
-      (p0.z + p2.z) * 0.5 - 0.6
+      (p0.y + p2.y) * 0.5 + (isVoid ? 0.4 : 1.35) + Math.sin(elapsed * 2.2) * 0.25,
+      (p0.z + p2.z) * 0.5 - (isVoid ? 1.8 : 0.6)
     );
     const sigArr = signalLineGeo.attributes.position.array;
     for (let i = 0; i <= signalSegments; i++) {
@@ -1138,9 +1206,8 @@ export function createOrbitScene(container) {
     signalLineGeo.attributes.position.needsUpdate = true;
     signalLineMat.opacity = 0.48 + Math.sin(elapsed * 4.5) * 0.22;
 
-    // Traveling signal packets racing from HITBYACID -> NOID
     for (const sp of signalPulses) {
-      const t = (elapsed * 0.72 + sp.offset) % 1.0;
+      const t = (elapsed * (isNova ? 1.05 : isVoid ? 0.92 : 0.72) + sp.offset) % 1.0;
       const omt = 1 - t;
       tempPt.set(
         omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x,
@@ -1153,30 +1220,30 @@ export function createOrbitScene(container) {
       sp.mesh.scale.setScalar(s);
     }
 
-    // Far-Plane Planet + Rings + Cage
+    // Far-Plane Planet + Rings + Cage (Singularity warp in VOID, Solar boost in NOVA)
     planetGroup.position.set(
       pose.planetX - currentPointerX * 0.45,
       pose.planetY - currentPointerY * 0.25,
       pose.planetZ
     );
-    planetGroup.scale.setScalar(pose.pScale);
-    planetMesh.rotation.y = elapsed * 0.046 + currentScroll * 1.35 + currentPointerX * 0.12;
+    planetGroup.scale.setScalar(pose.pScale * (isVoid ? 0.88 : isNova ? 1.06 : 1.0));
+    planetMesh.rotation.y = elapsed * (isVoid ? 0.08 : 0.046) + currentScroll * 1.35 + currentPointerX * 0.12;
     haloMesh.lookAt(camera.position);
 
-    // Expanding Corona Shockwave Pulse
-    const wavePhase = (elapsed * 0.34) % 1.0;
-    const waveScale = 1.0 + wavePhase * 0.95;
+    const wavePhase = (elapsed * (isNova ? 0.62 : isVoid ? 0.45 : 0.34)) % 1.0;
+    const waveScale = 1.0 + wavePhase * (isNova ? 1.25 : 0.95);
     shockwaveRing.scale.setScalar(waveScale);
     shockwaveRing.lookAt(camera.position);
-    shockwaveMat.opacity = (1.0 - wavePhase) * (1.0 - wavePhase) * 0.48;
+    shockwaveMat.opacity = (1.0 - wavePhase) * (1.0 - wavePhase) * (isNova ? 0.62 : 0.48);
 
-    accretionMesh.rotation.z = elapsed * 0.07;
-    cageLines.rotation.y = -elapsed * 0.032 + currentPointerX * 0.18;
-    cageLines.rotation.x = elapsed * 0.022 + currentPointerY * 0.14;
-    cageMat.opacity = 0.12 + smoothVelocity * 0.18;
+    accretionMesh.rotation.z = elapsed * (isVoid ? -0.18 : 0.07);
+    cageLines.scale.setScalar(isVoid ? 1.24 + Math.sin(elapsed * 2.0) * 0.05 : 1.0);
+    cageLines.rotation.y = -elapsed * (isVoid ? 0.14 : 0.032) + currentPointerX * 0.18;
+    cageLines.rotation.x = elapsed * (isVoid ? 0.11 : 0.022) + currentPointerY * 0.14;
+    cageMat.opacity = (isVoid ? 0.32 : 0.12) + smoothVelocity * 0.18;
 
-    ringsGroup.rotation.z = elapsed * 0.03 + currentScroll * 0.78;
-    ringsGroup.rotation.x = Math.sin(currentScroll * Math.PI) * 0.28 + currentPointerY * 0.08;
+    ringsGroup.rotation.z = elapsed * (isVoid ? -0.09 : 0.03) + currentScroll * 0.78;
+    ringsGroup.rotation.x = Math.sin(currentScroll * Math.PI) * 0.28 + currentPointerY * 0.08 + (isVoid ? 0.38 : 0);
     ringOneMat.opacity = 0.48 + Math.sin(currentScroll * Math.PI) * 0.34;
     ringTwoMat.opacity = 0.3 + currentScroll * 0.26;
     cometArcA.rotation.z = elapsed * 0.42;
@@ -1273,12 +1340,21 @@ export function createOrbitScene(container) {
       targetPointerY = THREE.MathUtils.clamp(ny, -1, 1);
     },
     setMode(modeKey) {
-      const m = ORBIT_MODES[modeKey] || ORBIT_MODES.eclipse;
+      const key = ORBIT_MODES[modeKey] ? modeKey : 'eclipse';
+      activeModeId = key;
+      const m = ORBIT_MODES[key];
       targetPalette.crimson.set(m.crimson);
       targetPalette.deep.set(m.deep);
       targetPalette.hot.set(m.hot);
       targetPalette.ring.set(m.ring);
       targetPalette.dust.set(m.dust);
+      targetPalette.wingmanTrim.set(m.wingmanTrim);
+      targetPalette.wingmanGlow.set(m.wingmanGlow);
+      targetPalette.signalColor.set(m.signalColor);
+      if (hitByAcidShip.badgeMat && wingmanBadgeTextures[key]) {
+        hitByAcidShip.badgeMat.map = wingmanBadgeTextures[key];
+        hitByAcidShip.badgeMat.needsUpdate = true;
+      }
     },
     setOnFrame(cb) {
       onFrameCallback = cb;
@@ -1288,6 +1364,7 @@ export function createOrbitScene(container) {
       window.removeEventListener('resize', onResize);
       wordmarkTex.dispose();
       emblemTex.dispose();
+      Object.values(wingmanBadgeTextures).forEach((t) => t.dispose());
       noidShip.dispose();
       hitByAcidShip.dispose();
       signalLineGeo.dispose();

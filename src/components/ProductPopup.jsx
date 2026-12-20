@@ -1,7 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { createPortal } from 'react-dom';
 
-export default function ProductPopup({ product, onClose, onEnquire, autoHideMs = 6000 }) {
+export default function ProductPopup({
+  product,
+  orbitMode = 'eclipse',
+  onClose,
+  onEnquire,
+  autoHideMs = 6000,
+}) {
   const [paused, setPaused] = useState(false);
   const [closing, setClosing] = useState(false);
 
@@ -39,13 +45,16 @@ export default function ProductPopup({ product, onClose, onEnquire, autoHideMs =
 
   return createPortal(
     <aside
-      className={`product-popup-card ${closing ? 'is-closing' : ''}`}
+      className={`product-popup-card theme-mode-${orbitMode} ${closing ? 'is-closing' : ''}`}
       role="status"
       aria-live="polite"
       aria-label={`Product spotlight: ${product.name}`}
       onMouseEnter={() => setPaused(true)}
       onMouseLeave={() => setPaused(false)}
     >
+      <div className="popup-scan-beam" aria-hidden="true" />
+      <span className="popup-bracket tl" aria-hidden="true" />
+      <span className="popup-bracket br" aria-hidden="true" />
       <div
         className={`product-popup-timer ${paused ? 'is-paused' : ''}`}
         style={{ animationDuration: `${autoHideMs}ms` }}
