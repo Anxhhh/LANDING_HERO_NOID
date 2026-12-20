@@ -5,20 +5,20 @@ export default function HeroSection({ handle, onHandleChange, onExploreOrbit, on
 
   return (
     <section id="hero" className="orbit-section hero-stage is-in-view" aria-label="Hero">
-      {/* Floating multi-depth parallax telemetry callouts (desktop) */}
+      {/* Floating spatial communication callouts (Image 1 style) */}
       <div className="hero-float-node hero-float-left" aria-hidden="true">
-        <span className="float-node-tag">SIGNAL // LINKED</span>
-        <strong>HITBYACID → NOID</strong>
-        <small>LIVE ORBITAL RELAY</small>
+        <span className="float-node-tag">COMM // QUANTUM UPLINK</span>
+        <strong>HITBYACID ⇄ NOID</strong>
+        <small>LIVE ENCRYPTED RELAY</small>
       </div>
 
       <div className="hero-float-node hero-float-right" aria-hidden="true">
-        <span className="float-node-tag">VECTOR // 01</span>
-        <strong>ECLIPSE CORONA</strong>
-        <small>480 KM HORIZON</small>
+        <span className="float-node-tag">TELEMETRY // LIVE</span>
+        <strong>CORONA SYNC 99.9%</strong>
+        <small>480 KM DEEP ORBIT</small>
       </div>
 
-      <div className="hero-stage-inner">
+      <div className="hero-stage-inner hero-bottom-dock">
         <form
           className="claim-bar hero-parallax-claim"
           onSubmit={(e) => {
@@ -68,21 +68,6 @@ export default function HeroSection({ handle, onHandleChange, onExploreOrbit, on
           >
             Stay Connected · Subscribe ↗
           </button>
-        </div>
-
-        <div className="hero-telemetry-strip hero-parallax-telemetry" aria-label="Platform highlights">
-          <div className="telemetry-stat">
-            <span>SIGNAL LINK</span>
-            <strong>HITBYACID ⟶ NOID</strong>
-          </div>
-          <div className="telemetry-stat">
-            <span>LIVE HANDLE</span>
-            <strong>wearenoid.com/{cleanHandle}</strong>
-          </div>
-          <div className="telemetry-stat">
-            <span>FORMAT</span>
-            <strong>VCARD · LINKS · PDF · STORE</strong>
-          </div>
         </div>
       </div>
 

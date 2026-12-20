@@ -587,6 +587,19 @@ export function createOrbitScene(container) {
   const cageLines = new THREE.LineSegments(cageWireGeo, cageMat);
   planetGroup.add(cageLines);
 
+  // Expanding Corona Shockwave Ring
+  const shockwaveGeo = new THREE.RingGeometry(6.75, 6.95, 72);
+  const shockwaveMat = new THREE.MeshBasicMaterial({
+    color: 0xff3b47,
+    transparent: true,
+    opacity: 0.45,
+    side: THREE.DoubleSide,
+    depthWrite: false,
+    blending: THREE.AdditiveBlending,
+  });
+  const shockwaveRing = new THREE.Mesh(shockwaveGeo, shockwaveMat);
+  planetGroup.add(shockwaveRing);
+
   // --- 2. ORBITAL RINGS, BEACONS & COMETS ---
   const ringsGroup = new THREE.Group();
   planetGroup.add(ringsGroup);
@@ -1039,6 +1052,7 @@ export function createOrbitScene(container) {
     shardEdgeMat.color.lerp(targetPalette.ring, 0.06);
     dustMat.color.lerp(targetPalette.dust, 0.06);
     warpMat.color.lerp(targetPalette.hot, 0.06);
+    shockwaveMat.color.lerp(targetPalette.hot, 0.06);
     noidShip.trimMat.color.lerp(targetPalette.ring, 0.06);
     noidShip.thrusterMat.color.lerp(targetPalette.hot, 0.06);
     eclipseBackLight.color.lerp(targetPalette.crimson, 0.06);
@@ -1066,30 +1080,30 @@ export function createOrbitScene(container) {
     camera.rotation.z += pose.roll + currentPointerX * 0.025;
 
     // --- TWIN SPACECRAFT FORMATION: HITBYACID -> SIGNAL -> NOID ---
-    const spreadX = isCompact ? 2.4 : 4.2;
-    const drift = Math.sin(elapsed * 0.42 + currentScroll * 3.1) * 0.85;
+    const spreadX = isCompact ? 2.5 : 4.4;
+    const drift = Math.sin(elapsed * 0.65 + currentScroll * 3.4) * 1.15;
 
     // HITBYACID plane (left/upper-left orbital wingman emitting signal)
-    const acidX = -spreadX + drift * 0.75 + Math.sin(currentScroll * Math.PI * 1.4) * 1.4 + currentPointerX * 1.35;
-    const acidY = 3.55 + Math.sin(elapsed * 0.85) * 0.25 + currentScroll * 2.4 + currentPointerY * 0.75;
-    const acidZ = 2.6 + Math.cos(elapsed * 0.45 + currentScroll * 2.0) * 1.6;
+    const acidX = -spreadX + drift * 0.85 + Math.sin(currentScroll * Math.PI * 1.4) * 1.5 + currentPointerX * 1.45;
+    const acidY = 3.85 + Math.sin(elapsed * 1.15) * 0.42 + currentScroll * 2.4 + currentPointerY * 0.85;
+    const acidZ = 2.6 + Math.cos(elapsed * 0.65 + currentScroll * 2.0) * 1.8;
     hitByAcidShip.group.position.set(acidX, acidY, acidZ);
     hitByAcidShip.group.rotation.set(
-      Math.sin(elapsed * 0.7) * 0.08 + smoothVelocity * 0.18,
-      0.55 + Math.cos(elapsed * 0.4) * 0.16,
-      -0.24 + Math.sin(elapsed * 0.55) * 0.12 - currentPointerX * 0.18
+      Math.sin(elapsed * 0.95) * 0.12 + smoothVelocity * 0.2,
+      0.58 + Math.cos(elapsed * 0.55) * 0.22,
+      -0.26 + Math.sin(elapsed * 0.8) * 0.18 - currentPointerX * 0.22
     );
     hitByAcidShip.crestGroup.lookAt(camera.position);
 
     // NOID plane (right/lead orbital craft receiving the live signal)
-    const noidX = spreadX - drift * 0.65 - Math.sin(currentScroll * Math.PI * 1.2) * 1.2 + currentPointerX * 1.55;
-    const noidY = 3.15 + Math.cos(elapsed * 0.8) * 0.26 + currentScroll * 2.6 + currentPointerY * 0.85;
-    const noidZ = 2.9 - Math.sin(elapsed * 0.45 + currentScroll * 2.0) * 1.5;
+    const noidX = spreadX - drift * 0.72 - Math.sin(currentScroll * Math.PI * 1.2) * 1.3 + currentPointerX * 1.65;
+    const noidY = 3.45 + Math.cos(elapsed * 1.05) * 0.44 + currentScroll * 2.6 + currentPointerY * 0.9;
+    const noidZ = 2.9 - Math.sin(elapsed * 0.65 + currentScroll * 2.0) * 1.7;
     noidShip.group.position.set(noidX, noidY, noidZ);
     noidShip.group.rotation.set(
-      Math.cos(elapsed * 0.65) * 0.08 + smoothVelocity * 0.2,
-      -0.5 + Math.sin(elapsed * 0.4) * 0.15,
-      0.22 + Math.cos(elapsed * 0.55) * 0.1 - currentPointerX * 0.2
+      Math.cos(elapsed * 0.9) * 0.12 + smoothVelocity * 0.22,
+      -0.52 + Math.sin(elapsed * 0.55) * 0.2,
+      0.24 + Math.cos(elapsed * 0.75) * 0.16 - currentPointerX * 0.24
     );
     noidShip.crestGroup.lookAt(camera.position);
     noidReceiveRing.lookAt(camera.position);
@@ -1146,8 +1160,15 @@ export function createOrbitScene(container) {
       pose.planetZ
     );
     planetGroup.scale.setScalar(pose.pScale);
-    planetMesh.rotation.y = elapsed * 0.036 + currentScroll * 1.35 + currentPointerX * 0.12;
+    planetMesh.rotation.y = elapsed * 0.046 + currentScroll * 1.35 + currentPointerX * 0.12;
     haloMesh.lookAt(camera.position);
+
+    // Expanding Corona Shockwave Pulse
+    const wavePhase = (elapsed * 0.34) % 1.0;
+    const waveScale = 1.0 + wavePhase * 0.95;
+    shockwaveRing.scale.setScalar(waveScale);
+    shockwaveRing.lookAt(camera.position);
+    shockwaveMat.opacity = (1.0 - wavePhase) * (1.0 - wavePhase) * 0.48;
 
     accretionMesh.rotation.z = elapsed * 0.07;
     cageLines.rotation.y = -elapsed * 0.032 + currentPointerX * 0.18;
@@ -1188,8 +1209,8 @@ export function createOrbitScene(container) {
 
     const wAttr = warpGeo.attributes.position;
     const wArr = wAttr.array;
-    const speedFactor = 0.6 + smoothVelocity * 14.0;
-    const streakLenMult = 1.0 + smoothVelocity * 3.8;
+    const speedFactor = 1.35 + smoothVelocity * 14.0;
+    const streakLenMult = 1.2 + smoothVelocity * 3.8;
     for (let i = 0; i < warpCount; i++) {
       const seed = warpSeeds[i];
       seed.z += seed.speed * speedFactor * delta;
@@ -1205,7 +1226,7 @@ export function createOrbitScene(container) {
       wArr[idx + 5] = seed.z - seed.len * streakLenMult;
     }
     wAttr.needsUpdate = true;
-    warpMat.opacity = 0.14 + Math.min(smoothVelocity * 0.52, 0.62);
+    warpMat.opacity = 0.24 + Math.min(smoothVelocity * 0.52, 0.62);
 
     terrainMesh.position.x = currentPointerX * 0.85;
     terrainMesh.position.y = -1.65 - currentScroll * 2.5 + currentPointerY * 0.3;
@@ -1278,6 +1299,8 @@ export function createOrbitScene(container) {
       lockRingMat.dispose();
       planetGeo.dispose();
       planetMat.dispose();
+      shockwaveGeo.dispose();
+      shockwaveMat.dispose();
       haloGeo.dispose();
       haloMat.dispose();
       accretionGeo.dispose();

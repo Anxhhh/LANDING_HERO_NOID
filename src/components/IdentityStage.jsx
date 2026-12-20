@@ -2,7 +2,12 @@ import React, { useState } from 'react';
 import { DEMO_PROFILE, SOCIAL_LINKS } from '../data/orbitData';
 import eclipseHorizonImg from '../assets/noid-eclipse-horizon.webp';
 
-export default function IdentityStage({ handle, onOpenShare, onOpenSubscribe }) {
+export default function IdentityStage({
+  handle,
+  onOpenShare,
+  onOpenSubscribe,
+  onTriggerProductPopup,
+}) {
   const [linkViewMode, setLinkViewMode] = useState('cards'); // 'cards' | 'tiles'
   const [aboutExpanded, setAboutExpanded] = useState(true);
   const [feedback, setFeedback] = useState('');
@@ -149,7 +154,7 @@ export default function IdentityStage({ handle, onOpenShare, onOpenSubscribe }) 
                 </div>
               </div>
 
-              <div className="hero-actions">
+              <div className="hero-actions identity-actions-row">
                 <button
                   className="btn btn-primary"
                   type="button"
@@ -159,6 +164,16 @@ export default function IdentityStage({ handle, onOpenShare, onOpenSubscribe }) 
                     <path d="M12 13a4 4 0 1 0 0-8 4 4 0 0 0 0 8Zm-8 8c.6-3.5 3.2-5.5 8-5.5 2 0 3.6.4 4.8 1.2M19 14v7m-3.5-3.5h7" />
                   </svg>
                   <span>Save Contact</span>
+                </button>
+                <button
+                  className="btn btn-outline identity-product-btn"
+                  type="button"
+                  onClick={onTriggerProductPopup}
+                >
+                  <svg viewBox="0 0 24 24" aria-hidden="true">
+                    <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5" />
+                  </svg>
+                  <span>Featured Product ↗</span>
                 </button>
               </div>
 
