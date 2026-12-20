@@ -58,9 +58,35 @@ export default function App() {
     updateActive();
     window.addEventListener('scroll', updateActive, { passive: true });
     window.addEventListener('resize', updateActive, { passive: true });
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        entries.forEach((entry) => {
+          if (entry.isIntersecting) {
+            entry.target.classList.add('is-in-view');
+          }
+        });
+      },
+      { threshold: 0.08, rootMargin: '0px 0px -40px 0px' }
+    );
+    sections.forEach((sec) => observer.observe(sec));
+
+    const handleCardSpotlight = (e) => {
+      const card = e.target.closest?.('.project-card, .service-card, .pillar-card');
+      if (!card) return;
+      const rect = card.getBoundingClientRect();
+      const x = ((e.clientX - rect.left) / Math.max(rect.width, 1)) * 100;
+      const y = ((e.clientY - rect.top) / Math.max(rect.height, 1)) * 100;
+      card.style.setProperty('--mx', `${x.toFixed(1)}%`);
+      card.style.setProperty('--my', `${y.toFixed(1)}%`);
+    };
+    window.addEventListener('pointermove', handleCardSpotlight, { passive: true });
+
     return () => {
       window.removeEventListener('scroll', updateActive);
       window.removeEventListener('resize', updateActive);
+      window.removeEventListener('pointermove', handleCardSpotlight);
+      observer.disconnect();
     };
   }, []);
 

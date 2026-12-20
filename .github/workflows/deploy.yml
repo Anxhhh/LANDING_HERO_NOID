@@ -1,4 +1,4 @@
-name: Deploy NOID ORBIT to GitHub Pages
+name: Deploy LANDING_HERO_NOID to GitHub Pages
 
 on:
   push:

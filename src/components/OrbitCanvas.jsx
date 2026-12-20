@@ -13,6 +13,13 @@ export default function OrbitCanvas({ orbitMode, onScrollProgress }) {
     try {
       controller = createOrbitScene(container);
       controllerRef.current = controller;
+      controller.setOnFrame((px, py, scrollP, vel) => {
+        const root = document.documentElement;
+        root.style.setProperty('--px', px.toFixed(4));
+        root.style.setProperty('--py', py.toFixed(4));
+        root.style.setProperty('--scroll-p', scrollP.toFixed(4));
+        root.style.setProperty('--scroll-vel', vel.toFixed(4));
+      });
     } catch (err) {
       console.warn('WebGL OrbitScene fallback active:', err);
     }
@@ -51,8 +58,8 @@ export default function OrbitCanvas({ orbitMode, onScrollProgress }) {
 
     const handleDeviceOrientation = (event) => {
       if (typeof event.gamma !== 'number' || typeof event.beta !== 'number') return;
-      const nx = Math.min(Math.max(event.gamma / 32, -1), 1);
-      const ny = Math.min(Math.max((event.beta - 35) / 32, -1), 1);
+      const nx = Math.min(Math.max(event.gamma / 30, -1), 1);
+      const ny = Math.min(Math.max((event.beta - 35) / 30, -1), 1);
       controller?.setPointer(nx, -ny);
     };
 

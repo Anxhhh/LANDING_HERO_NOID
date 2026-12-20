@@ -129,6 +129,11 @@ canvas {
 
 .ambient-orbit-one {
   top: 38vh;
+  transform: translate3d(
+    calc(var(--px, 0) * -28px),
+    calc(var(--py, 0) * -18px + var(--scroll-p, 0) * -90px),
+    0
+  );
 }
 .ambient-orbit-one::before {
   left: -680px;
@@ -137,6 +142,11 @@ canvas {
 
 .ambient-orbit-two {
   top: 16vh;
+  transform: translate3d(
+    calc(var(--px, 0) * 34px),
+    calc(var(--py, 0) * 22px + var(--scroll-p, 0) * 70px),
+    0
+  );
 }
 .ambient-orbit-two::before {
   right: -740px;
@@ -498,6 +508,14 @@ canvas {
   position: relative;
   width: 100%;
   padding: 110px 24px;
+  opacity: 0.25;
+  transform: translate3d(0, 34px, 0) scale(0.985);
+  transition: opacity 0.72s cubic-bezier(0.22, 1, 0.36, 1), transform 0.78s cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.orbit-section.is-in-view {
+  opacity: 1;
+  transform: translate3d(0, 0, 0) scale(1);
 }
 
 .section-container {
@@ -3206,6 +3224,155 @@ canvas {
   position: relative;
 }
 
+/* Multi-plane Hero Kinetic Parallax & Floating Callouts */
+.hero-stage {
+  perspective: 1200px;
+}
+
+.hero-parallax-badge {
+  transform: translate3d(
+    calc(var(--px, 0) * 14px),
+    calc(var(--py, 0) * 9px + var(--scroll-p, 0) * -40px),
+    0
+  );
+  will-change: transform;
+}
+
+.hero-parallax-title {
+  transform:
+    perspective(1200px)
+    translate3d(
+      calc(var(--px, 0) * -20px),
+      calc(var(--py, 0) * -12px + var(--scroll-p, 0) * -75px),
+      0
+    )
+    rotateX(calc(var(--py, 0) * 3.5deg))
+    rotateY(calc(var(--px, 0) * 4.5deg));
+  will-change: transform;
+}
+
+.hero-parallax-sub {
+  transform: translate3d(
+    calc(var(--px, 0) * -10px),
+    calc(var(--py, 0) * -6px + var(--scroll-p, 0) * -50px),
+    0
+  );
+  will-change: transform;
+}
+
+.hero-parallax-claim {
+  transform: translate3d(
+    calc(var(--px, 0) * 18px),
+    calc(var(--py, 0) * 11px + var(--scroll-p, 0) * -30px),
+    0
+  );
+  will-change: transform;
+}
+
+.hero-parallax-actions {
+  transform: translate3d(
+    calc(var(--px, 0) * 10px),
+    calc(var(--py, 0) * 7px),
+    0
+  );
+}
+
+.hero-parallax-telemetry {
+  transform: translate3d(
+    calc(var(--px, 0) * -14px),
+    calc(var(--py, 0) * -8px + var(--scroll-p, 0) * 28px),
+    0
+  );
+}
+
+.hero-float-node {
+  position: absolute;
+  z-index: 4;
+  display: flex;
+  flex-direction: column;
+  gap: 3px;
+  padding: 11px 14px;
+  border: 1px solid rgba(255, 255, 255, 0.16);
+  border-radius: 14px;
+  background: rgba(9, 11, 16, 0.64);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+  box-shadow: 0 14px 36px rgba(0, 0, 0, 0.42), inset 0 1px 0 rgba(255, 255, 255, 0.15);
+  pointer-events: none;
+  will-change: transform;
+}
+
+.hero-float-node .float-node-tag {
+  font-family: var(--font-mono);
+  font-size: 9px;
+  letter-spacing: 0.14em;
+  color: var(--noid-red-bright);
+}
+
+.hero-float-node strong {
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-weight: 700;
+  color: #fff;
+}
+
+.hero-float-node small {
+  font-family: var(--font-mono);
+  font-size: 8.5px;
+  letter-spacing: 0.1em;
+  color: #9ba0ac;
+}
+
+.hero-float-left {
+  left: max(28px, calc(50% - 560px));
+  top: 26%;
+  transform: translate3d(
+    calc(var(--px, 0) * -32px),
+    calc(var(--py, 0) * -22px + var(--scroll-p, 0) * -120px),
+    0
+  );
+}
+
+.hero-float-right {
+  right: max(28px, calc(50% - 560px));
+  bottom: 24%;
+  transform: translate3d(
+    calc(var(--px, 0) * 36px),
+    calc(var(--py, 0) * 24px + var(--scroll-p, 0) * 100px),
+    0
+  );
+}
+
+/* Cursor Holographic Spotlight inside Cards */
+.pillar-card::after,
+.project-card::after,
+.service-card::after {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  pointer-events: none;
+  opacity: 0;
+  background: radial-gradient(
+    360px circle at var(--mx, 50%) var(--my, 50%),
+    rgba(243, 35, 48, 0.16),
+    transparent 62%
+  );
+  transition: opacity 0.25s ease;
+}
+
+.pillar-card:hover::after,
+.project-card:hover::after,
+.service-card:hover::after {
+  opacity: 1;
+}
+
+@media (max-width: 1120px) {
+  .hero-float-node {
+    display: none;
+  }
+}
+
 .project-card::before,
 .service-card::before {
   content: "";
@@ -3367,6 +3534,19 @@ canvas {
 }
 
 @media (max-width: 760px) {
+  .hero-parallax-badge,
+  .hero-parallax-title,
+  .hero-parallax-sub,
+  .hero-parallax-claim,
+  .hero-parallax-actions,
+  .hero-parallax-telemetry {
+    transform: translate3d(
+      calc(var(--px, 0) * 6px),
+      calc(var(--py, 0) * 4px),
+      0
+    );
+  }
+
   .orbit-section {
     padding: 64px 14px;
   }
