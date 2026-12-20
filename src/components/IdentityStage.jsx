@@ -1,5 +1,5 @@
 import React, { useState } from 'react';
-import { DEMO_PROFILE, PLATFORM_PILLARS, SOCIAL_LINKS } from '../data/orbitData';
+import { DEMO_PROFILE, SOCIAL_LINKS } from '../data/orbitData';
 import eclipseHorizonImg from '../assets/noid-eclipse-horizon.webp';
 
 export default function IdentityStage({ handle, onOpenShare, onOpenSubscribe }) {
@@ -49,33 +49,11 @@ export default function IdentityStage({ handle, onOpenShare, onOpenSubscribe }) 
   const resetTilt = () => setTilt({ rx: 0, ry: 0 });
 
   return (
-    <section id="identity" className="orbit-section identity-stage" aria-labelledby="identity-title">
-      <div className="stage-grid">
-        <div className="stage-narrative">
-          <span className="section-eyebrow">02 // IDENTITY CORE & SIGNAL ARCHITECTURE</span>
-          <h2 id="identity-title" className="stage-heading">
-            Built to command attention at first scan.
-          </h2>
-          <p className="stage-copy">
-            Every NOID ORBIT profile distills your presence into an obsidian-and-crimson glass
-            artifact: instant vCard downloads, unified 3-way direct contact, and adaptive link
-            surfaces.
-          </p>
-
-          <div className="pillars-stack">
-            {PLATFORM_PILLARS.map((pillar) => (
-              <article key={pillar.code} className="pillar-card">
-                <span className="pillar-code">{pillar.code}</span>
-                <div>
-                  <h3>{pillar.title}</h3>
-                  <p>{pillar.body}</p>
-                </div>
-              </article>
-            ))}
-          </div>
-
+    <section id="identity" className="orbit-section identity-stage" aria-label="NOID Identity Profile">
+      <div className="identity-centered-wrap">
+        <div className="identity-topbar">
+          <span className="section-eyebrow">02 // IDENTITY CORE &amp; SIGNAL</span>
           <div id="links" className="link-mode-controls" aria-label="Link presentation switcher">
-            <span className="link-mode-label">PREVIEW LINK SURFACE</span>
             <div className="link-mode-segmented">
               <button
                 type="button"
@@ -148,7 +126,7 @@ export default function IdentityStage({ handle, onOpenShare, onOpenSubscribe }) 
                 </div>
 
                 <div className="identity-copy">
-                  <h3 className="profile-display-name">{DEMO_PROFILE.name}</h3>
+                  <h2 className="profile-display-name">{DEMO_PROFILE.name}</h2>
                   <p className="role">{DEMO_PROFILE.subtitle}</p>
                   <p className="bio">{DEMO_PROFILE.bio}</p>
 

@@ -544,9 +544,10 @@ canvas {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  justify-content: center;
-  padding-top: 124px;
-  padding-bottom: 72px;
+  justify-content: flex-end;
+  padding-top: 96px;
+  padding-bottom: 48px;
+  perspective: 1200px;
 }
 
 .hero-stage-inner {
@@ -840,100 +841,34 @@ canvas {
   background: rgba(255, 255, 255, 0.08);
 }
 
-/* =========================================================
-   CHAPTER 2: IDENTITY STAGE & LIVE NOID PROFILE DEVICE
-   ========================================================= */
+/* Centered Identity Stage */
 .identity-stage {
-  padding-top: 70px;
+  padding-top: 56px;
 }
 
-.stage-grid {
-  width: min(1140px, 100%);
+.identity-centered-wrap {
+  width: min(540px, 100%);
   margin: 0 auto;
-  display: grid;
-  grid-template-columns: minmax(0, 1fr) minmax(0, 520px);
-  align-items: start;
-  gap: 48px;
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
 }
 
-.stage-narrative {
-  position: sticky;
-  top: 108px;
-}
-
-.stage-heading {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: clamp(30px, 4.4vw, 48px);
-  font-weight: 700;
-  line-height: 1.06;
-  letter-spacing: -0.04em;
-  color: #fff;
-}
-
-.stage-copy {
-  margin: 18px 0 0;
-  color: #c2c5ce;
-  font-size: 16px;
-  line-height: 1.6;
-}
-
-.pillars-stack {
-  display: grid;
+.identity-topbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  flex-wrap: wrap;
   gap: 12px;
-  margin-top: 28px;
 }
 
-.pillar-card {
-  display: grid;
-  grid-template-columns: 36px minmax(0, 1fr);
-  gap: 14px;
-  padding: 16px 18px;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  border-radius: 16px;
-  background: rgba(12, 14, 18, 0.86);
-  transition: border-color 0.2s, transform 0.2s;
-}
-
-.pillar-card:hover {
-  border-color: rgba(243, 35, 48, 0.56);
-  transform: translateX(4px);
-}
-
-.pillar-code {
-  display: grid;
-  place-items: center;
-  width: 36px;
-  height: 36px;
-  border: 1px solid rgba(243, 35, 48, 0.42);
-  border-radius: 10px;
-  background: rgba(243, 35, 48, 0.12);
-  color: #ff6974;
-  font-family: var(--font-mono);
-  font-size: 11px;
-  font-weight: 500;
-}
-
-.pillar-card h3 {
-  margin: 0;
-  font-family: var(--font-display);
-  font-size: 16px;
-  font-weight: 700;
-  color: #fff;
-}
-
-.pillar-card p {
-  margin: 5px 0 0;
-  color: #aeb2bc;
-  font-size: 13px;
-  line-height: 1.5;
+.identity-topbar .section-eyebrow {
+  margin-bottom: 0;
 }
 
 .link-mode-controls {
-  margin-top: 26px;
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  align-items: center;
 }
 
 .link-mode-label {

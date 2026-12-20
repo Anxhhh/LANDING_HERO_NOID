@@ -55,7 +55,6 @@ const planetVertexShader = /* glsl */ `
   }
 `;
 
-// Fast, high-contrast 3-octave FBM planet shader (~65% lighter GPU cost)
 const planetFragmentShader = /* glsl */ `
   uniform float uTime;
   uniform float uScroll;
@@ -130,7 +129,6 @@ const planetFragmentShader = /* glsl */ `
 
     vec3 color = mix(darkBasalt, highLit, lit * 0.94);
 
-    // Animated tectonic fissures
     float fissureWave = abs(craters - 0.52) * 14.0;
     float fissures = (1.0 - smoothstep(0.0, 0.88, fissureWave)) * (1.0 - lit * 0.72);
     float fissurePulse = 0.68 + 0.32 * sin(uTime * 2.2 + mare * 7.0);
@@ -218,7 +216,61 @@ function terrainHeight(x, z) {
   return ridge * (0.55 + valley * 0.65) - 1.9;
 }
 
-function createNoidSpaceship(wordmarkTex, emblemTex) {
+function createTextBadgeTexture(text, accentHex) {
+  const canvas = document.createElement('canvas');
+  canvas.width = 512;
+  canvas.height = 128;
+  const ctx = canvas.getContext('2d');
+  ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+  // Subtle dark pill backing for crisp space legibility
+  ctx.fillStyle = 'rgba(7, 9, 13, 0.74)';
+  ctx.strokeStyle = accentHex;
+  ctx.lineWidth = 3;
+  const x = 16;
+  const y = 24;
+  const w = 480;
+  const h = 80;
+  const r = 40;
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.lineTo(x + w - r, y);
+  ctx.quadraticCurveTo(x + w, y, x + w, y + r);
+  ctx.quadraticCurveTo(x + w, y + h, x + w - r, y + h);
+  ctx.lineTo(x + r, y + h);
+  ctx.quadraticCurveTo(x, y + h, x, y + r);
+  ctx.quadraticCurveTo(x, y, x + r, y);
+  ctx.closePath();
+  ctx.fill();
+  ctx.stroke();
+
+  // Status beacon dot
+  ctx.fillStyle = accentHex;
+  ctx.beginPath();
+  ctx.arc(62, 64, 10, 0, Math.PI * 2);
+  ctx.fill();
+
+  // Bold Space-Grotesk style label
+  ctx.fillStyle = '#ffffff';
+  ctx.font = '700 40px "Space Grotesk", "Inter", sans-serif';
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillText(text, 92, 66);
+
+  const tex = new THREE.CanvasTexture(canvas);
+  tex.colorSpace = THREE.SRGBColorSpace;
+  return tex;
+}
+
+function createStealthPlane({
+  trimColor,
+  thrusterColor,
+  canopyEmissive,
+  forwardSwept = false,
+  wordmarkTex = null,
+  emblemTex = null,
+  labelText = null,
+}) {
   const ship = new THREE.Group();
 
   const hullMat = new THREE.MeshStandardMaterial({
@@ -227,21 +279,21 @@ function createNoidSpaceship(wordmarkTex, emblemTex) {
     roughness: 0.24,
   });
   const canopyMat = new THREE.MeshStandardMaterial({
-    color: 0x1e070b,
-    emissive: 0x6b0714,
-    emissiveIntensity: 0.7,
+    color: 0x11151d,
+    emissive: canopyEmissive,
+    emissiveIntensity: 0.78,
     metalness: 0.95,
     roughness: 0.12,
   });
   const trimMat = new THREE.LineBasicMaterial({
-    color: 0xff2b3a,
+    color: trimColor,
     transparent: true,
-    opacity: 0.85,
+    opacity: 0.88,
   });
   const thrusterMat = new THREE.MeshBasicMaterial({
-    color: 0xff404d,
+    color: thrusterColor,
     transparent: true,
-    opacity: 0.9,
+    opacity: 0.92,
     blending: THREE.AdditiveBlending,
   });
 
@@ -262,12 +314,19 @@ function createNoidSpaceship(wordmarkTex, emblemTex) {
   body.position.set(0, 0, -0.45);
   ship.add(body);
 
-  // Swept Delta Wings
+  // Wings (swept back for NOID, forward-swept interceptor wings for HITBYACID)
   const wingShape = new THREE.Shape();
-  wingShape.moveTo(0.18, 0.35);
-  wingShape.lineTo(1.65, -0.58);
-  wingShape.lineTo(1.42, -0.82);
-  wingShape.lineTo(0.24, -0.55);
+  if (forwardSwept) {
+    wingShape.moveTo(0.2, 0.1);
+    wingShape.lineTo(1.7, 0.65);
+    wingShape.lineTo(1.5, 0.32);
+    wingShape.lineTo(0.25, -0.62);
+  } else {
+    wingShape.moveTo(0.18, 0.35);
+    wingShape.lineTo(1.65, -0.58);
+    wingShape.lineTo(1.42, -0.82);
+    wingShape.lineTo(0.24, -0.55);
+  }
   wingShape.closePath();
 
   const wingGeo = new THREE.ExtrudeGeometry(wingShape, {
@@ -332,32 +391,49 @@ function createNoidSpaceship(wordmarkTex, emblemTex) {
     plumes.push(plume);
   }
 
-  // Holographic NOID. + ORBIT projection crest hovering directly above the spaceship
+  // Hovering Plane Crest
   const crestGroup = new THREE.Group();
-  crestGroup.position.set(0, 0.62, -0.15);
+  crestGroup.position.set(0, 0.72, -0.1);
   ship.add(crestGroup);
 
-  const wordmarkMat = new THREE.MeshBasicMaterial({
-    map: wordmarkTex,
-    transparent: true,
-    opacity: 0.78,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const wordmarkPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.36), wordmarkMat);
-  wordmarkPlane.position.set(-0.18, 0, 0);
-  crestGroup.add(wordmarkPlane);
+  const extraDisposables = [];
 
-  const emblemMat = new THREE.MeshBasicMaterial({
-    map: emblemTex,
-    transparent: true,
-    opacity: 0.82,
-    depthWrite: false,
-    side: THREE.DoubleSide,
-  });
-  const emblemPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.33), emblemMat);
-  emblemPlane.position.set(0.76, 0, 0);
-  crestGroup.add(emblemPlane);
+  if (wordmarkTex && emblemTex) {
+    const wordmarkMat = new THREE.MeshBasicMaterial({
+      map: wordmarkTex,
+      transparent: true,
+      opacity: 0.9,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const wordmarkPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.36), wordmarkMat);
+    wordmarkPlane.position.set(-0.18, 0, 0);
+    crestGroup.add(wordmarkPlane);
+
+    const emblemMat = new THREE.MeshBasicMaterial({
+      map: emblemTex,
+      transparent: true,
+      opacity: 0.92,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const emblemPlane = new THREE.Mesh(new THREE.PlaneGeometry(0.46, 0.33), emblemMat);
+    emblemPlane.position.set(0.76, 0, 0);
+    crestGroup.add(emblemPlane);
+    extraDisposables.push(wordmarkMat, emblemMat);
+  } else if (labelText) {
+    const badgeTex = createTextBadgeTexture(labelText, '#39ff88');
+    const badgeMat = new THREE.MeshBasicMaterial({
+      map: badgeTex,
+      transparent: true,
+      opacity: 0.95,
+      depthWrite: false,
+      side: THREE.DoubleSide,
+    });
+    const badgePlane = new THREE.Mesh(new THREE.PlaneGeometry(2.15, 0.54), badgeMat);
+    crestGroup.add(badgePlane);
+    extraDisposables.push(badgeTex, badgeMat);
+  }
 
   return {
     group: ship,
@@ -378,8 +454,7 @@ function createNoidSpaceship(wordmarkTex, emblemTex) {
       canopyMat.dispose();
       trimMat.dispose();
       thrusterMat.dispose();
-      wordmarkMat.dispose();
-      emblemMat.dispose();
+      for (const d of extraDisposables) d.dispose();
     },
   };
 }
@@ -393,7 +468,6 @@ export function createOrbitScene(container) {
     alpha: false,
     powerPreference: 'high-performance',
   });
-  // Capped pixel ratio keeps Retina/4K and mobile GPUs locked smooth
   renderer.setPixelRatio(Math.min(window.devicePixelRatio || 1, isCompact ? 1.25 : 1.4));
   renderer.setSize(container.clientWidth, container.clientHeight);
   renderer.setClearColor(0x030405, 1);
@@ -426,41 +500,13 @@ export function createOrbitScene(container) {
   planetPointGlow.position.set(0, 2.5, -11);
   scene.add(planetPointGlow);
 
-  // Load brand textures for the background insignia & spaceship hull crest
   const texLoader = new THREE.TextureLoader();
   const wordmarkTex = texLoader.load(noidWordmarkUrl);
   wordmarkTex.colorSpace = THREE.SRGBColorSpace;
   const emblemTex = texLoader.load(noidLogoUrl);
   emblemTex.colorSpace = THREE.SRGBColorSpace;
 
-  // --- 1. DEEP-SPACE BACKGROUND NOID SPACESHIP INSIGNIA WATERMARK ---
-  const bgEmblemGroup = new THREE.Group();
-  bgEmblemGroup.position.set(0, 4.4, -22);
-  scene.add(bgEmblemGroup);
-
-  const bgWordmarkMat = new THREE.MeshBasicMaterial({
-    map: wordmarkTex,
-    transparent: true,
-    opacity: 0.14,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const bgWordmarkMesh = new THREE.Mesh(new THREE.PlaneGeometry(14.5, 3.55), bgWordmarkMat);
-  bgWordmarkMesh.position.set(-1.6, 0, 0);
-  bgEmblemGroup.add(bgWordmarkMesh);
-
-  const bgOrbitMat = new THREE.MeshBasicMaterial({
-    map: emblemTex,
-    transparent: true,
-    opacity: 0.18,
-    depthWrite: false,
-    blending: THREE.AdditiveBlending,
-  });
-  const bgOrbitMesh = new THREE.Mesh(new THREE.PlaneGeometry(4.4, 3.1), bgOrbitMat);
-  bgOrbitMesh.position.set(7.6, 0, 0);
-  bgEmblemGroup.add(bgOrbitMesh);
-
-  // --- 2. THE CRIMSON ECLIPSE PLANET ---
+  // --- 1. THE CRIMSON ECLIPSE PLANET ---
   const planetGroup = new THREE.Group();
   planetGroup.position.set(0, 1.8, -14.5);
   scene.add(planetGroup);
@@ -541,7 +587,7 @@ export function createOrbitScene(container) {
   const cageLines = new THREE.LineSegments(cageWireGeo, cageMat);
   planetGroup.add(cageLines);
 
-  // --- 3. ORBITAL RINGS, BEACONS & COMETS ---
+  // --- 2. ORBITAL RINGS, BEACONS & COMETS ---
   const ringsGroup = new THREE.Group();
   planetGroup.add(ringsGroup);
 
@@ -618,13 +664,76 @@ export function createOrbitScene(container) {
     });
   }
 
-  // --- 4. 3D NOID ORBITAL SPACESHIP ---
-  const noidShip = createNoidSpaceship(wordmarkTex, emblemTex);
-  noidShip.group.position.set(-4.2, 3.6, 2.2);
-  noidShip.group.scale.setScalar(0.95);
+  // --- 3. TWO ORBITAL PLANES: HITBYACID SHARING SIGNAL TO NOID ---
+  const noidShip = createStealthPlane({
+    trimColor: 0xff2b3a,
+    thrusterColor: 0xff404d,
+    canopyEmissive: 0x6b0714,
+    forwardSwept: false,
+    wordmarkTex,
+    emblemTex,
+  });
+  noidShip.group.scale.setScalar(isCompact ? 0.72 : 0.96);
   scene.add(noidShip.group);
 
-  // --- 5. FOREGROUND GYRO ASTROLABE ---
+  const hitByAcidShip = createStealthPlane({
+    trimColor: 0x39ff88,
+    thrusterColor: 0x5effa6,
+    canopyEmissive: 0x094d2c,
+    forwardSwept: true,
+    labelText: 'HITBYACID',
+  });
+  hitByAcidShip.group.scale.setScalar(isCompact ? 0.7 : 0.92);
+  scene.add(hitByAcidShip.group);
+
+  // Live Animated Signal Transfer Arc (HITBYACID -> NOID)
+  const signalSegments = 36;
+  const signalLineGeo = new THREE.BufferGeometry();
+  const signalLinePositions = new Float32Array((signalSegments + 1) * 3);
+  signalLineGeo.setAttribute('position', new THREE.BufferAttribute(signalLinePositions, 3));
+  const signalLineMat = new THREE.LineBasicMaterial({
+    color: 0x4bff9c,
+    transparent: true,
+    opacity: 0.72,
+    blending: THREE.AdditiveBlending,
+  });
+  const signalLine = new THREE.Line(signalLineGeo, signalLineMat);
+  scene.add(signalLine);
+
+  // Traveling Signal Photon Pulses from HITBYACID -> NOID
+  const signalPulses = [];
+  const pulseGeo = new THREE.SphereGeometry(0.11, 10, 10);
+  const pulseRingGeo = new THREE.RingGeometry(0.15, 0.24, 18);
+  for (let i = 0; i < 6; i++) {
+    const pMat = new THREE.MeshBasicMaterial({
+      color: i % 2 === 0 ? 0x39ff88 : 0xff3b47,
+      transparent: true,
+      opacity: 0.95,
+      blending: THREE.AdditiveBlending,
+    });
+    const pulseMesh = new THREE.Mesh(pulseGeo, pMat);
+    const haloRing = new THREE.Mesh(pulseRingGeo, pMat);
+    pulseMesh.add(haloRing);
+    scene.add(pulseMesh);
+    signalPulses.push({
+      mesh: pulseMesh,
+      haloRing,
+      offset: i / 6,
+    });
+  }
+
+  // Receiving Signal Lock Ring around NOID plane
+  const lockRingGeo = new THREE.TorusGeometry(0.85, 0.018, 6, 36);
+  const lockRingMat = new THREE.MeshBasicMaterial({
+    color: 0x39ff88,
+    transparent: true,
+    opacity: 0.5,
+    blending: THREE.AdditiveBlending,
+  });
+  const noidReceiveRing = new THREE.Mesh(lockRingGeo, lockRingMat);
+  noidShip.group.add(noidReceiveRing);
+
+  // --- 4. FOREGROUND GYRO ASTROLABE ---
   const foreGyroGroup = new THREE.Group();
   foreGyroGroup.position.set(0, 2.2, 3.2);
   scene.add(foreGyroGroup);
@@ -644,7 +753,7 @@ export function createOrbitScene(container) {
   foreRingB.rotation.set(-0.28, -0.35, 0.4);
   foreGyroGroup.add(foreRingB);
 
-  // --- 6. MULTI-DEPTH PARALLAX SPATIAL SHARDS ---
+  // --- 5. MULTI-DEPTH PARALLAX SPATIAL SHARDS ---
   const shards = [];
   const shardGeo = new THREE.OctahedronGeometry(0.28, 0);
   const shardEdgesGeo = new THREE.EdgesGeometry(shardGeo);
@@ -688,7 +797,7 @@ export function createOrbitScene(container) {
     });
   }
 
-  // --- 7. KINETIC WARP STAR STREAKS ---
+  // --- 6. KINETIC WARP STAR STREAKS ---
   const warpCount = isCompact ? 65 : 100;
   const warpPositions = new Float32Array(warpCount * 6);
   const warpSeeds = [];
@@ -715,7 +824,7 @@ export function createOrbitScene(container) {
   const warpLines = new THREE.LineSegments(warpGeo, warpMat);
   scene.add(warpLines);
 
-  // --- 8. OPTIMIZED LUNAR BASALT RIDGE HORIZON (72x44) ---
+  // --- 7. LUNAR BASALT RIDGE HORIZON ---
   const terrainGeo = new THREE.PlaneGeometry(58, 32, isCompact ? 54 : 72, isCompact ? 34 : 44);
   terrainGeo.rotateX(-Math.PI / 2);
 
@@ -775,7 +884,7 @@ export function createOrbitScene(container) {
   horizonGlow.position.set(0, -0.3, -9.2);
   scene.add(horizonGlow);
 
-  // --- 9. DEEP-SPACE STARFIELD & VELOCITY DUST ---
+  // --- 8. STARFIELD & VELOCITY DUST ---
   const starCount = isCompact ? 750 : 1150;
   const starPositions = new Float32Array(starCount * 3);
   const starColors = new Float32Array(starCount * 3);
@@ -836,6 +945,8 @@ export function createOrbitScene(container) {
   let rafId = 0;
   const clock = new THREE.Clock();
   const tempLookTarget = new THREE.Vector3();
+  const tempMid = new THREE.Vector3();
+  const tempPt = new THREE.Vector3();
 
   const waypoints = [
     { t: 0.0, cam: [0, 1.45, 15.8], look: [0, 1.85, -14.5], planet: [0, 1.4, -14.5], pScale: 1.04, roll: 0 },
@@ -903,7 +1014,6 @@ export function createOrbitScene(container) {
     currentPointerX = THREE.MathUtils.lerp(currentPointerX, targetPointerX, 0.075);
     currentPointerY = THREE.MathUtils.lerp(currentPointerY, targetPointerY, 0.075);
 
-    // Only write CSS variables when pointer or scroll meaningfully changes (saves style recalcs!)
     if (
       Math.abs(currentPointerX - lastCallbackPx) > 0.003 ||
       Math.abs(currentPointerY - lastCallbackPy) > 0.003 ||
@@ -915,7 +1025,6 @@ export function createOrbitScene(container) {
       onFrameCallback?.(currentPointerX, currentPointerY, currentScroll, smoothVelocity);
     }
 
-    // Smooth palette transitions
     planetUniforms.uCrimson.value.lerp(targetPalette.crimson, 0.06);
     planetUniforms.uDeepRed.value.lerp(targetPalette.deep, 0.06);
     planetUniforms.uHotCore.value.lerp(targetPalette.hot, 0.06);
@@ -956,25 +1065,78 @@ export function createOrbitScene(container) {
     camera.lookAt(tempLookTarget);
     camera.rotation.z += pose.roll + currentPointerX * 0.025;
 
-    // Deep-Space Background NOID. + ORBIT Insignia Parallax
-    bgEmblemGroup.position.x = -currentPointerX * 0.75 + Math.sin(elapsed * 0.15) * 0.4;
-    bgEmblemGroup.position.y = 4.5 + currentPointerY * 0.45 - currentScroll * 1.4;
-    bgEmblemGroup.lookAt(camera.position);
+    // --- TWIN SPACECRAFT FORMATION: HITBYACID -> SIGNAL -> NOID ---
+    const spreadX = isCompact ? 2.4 : 4.2;
+    const drift = Math.sin(elapsed * 0.42 + currentScroll * 3.1) * 0.85;
 
-    // NOID Orbital Interceptor Spaceship flight choreography
-    const shipOrbitAngle = currentScroll * Math.PI * 1.65 + elapsed * 0.18;
-    const shipX = Math.sin(shipOrbitAngle) * 5.6 + currentPointerX * 1.4;
-    const shipY = 3.25 + Math.cos(elapsed * 0.9) * 0.28 + Math.sin(currentScroll * Math.PI) * 1.8 + currentPointerY * 0.8;
-    const shipZ = 1.6 + Math.cos(shipOrbitAngle) * 4.8;
-    noidShip.group.position.set(shipX, shipY, shipZ);
-    noidShip.group.rotation.y = Math.atan2(Math.cos(shipOrbitAngle) * 5.6, -Math.sin(shipOrbitAngle) * 4.8);
-    noidShip.group.rotation.z = -Math.cos(shipOrbitAngle) * 0.35 - currentPointerX * 0.25;
-    noidShip.group.rotation.x = Math.sin(elapsed * 0.8) * 0.08 + smoothVelocity * 0.22;
+    // HITBYACID plane (left/upper-left orbital wingman emitting signal)
+    const acidX = -spreadX + drift * 0.75 + Math.sin(currentScroll * Math.PI * 1.4) * 1.4 + currentPointerX * 1.35;
+    const acidY = 3.55 + Math.sin(elapsed * 0.85) * 0.25 + currentScroll * 2.4 + currentPointerY * 0.75;
+    const acidZ = 2.6 + Math.cos(elapsed * 0.45 + currentScroll * 2.0) * 1.6;
+    hitByAcidShip.group.position.set(acidX, acidY, acidZ);
+    hitByAcidShip.group.rotation.set(
+      Math.sin(elapsed * 0.7) * 0.08 + smoothVelocity * 0.18,
+      0.55 + Math.cos(elapsed * 0.4) * 0.16,
+      -0.24 + Math.sin(elapsed * 0.55) * 0.12 - currentPointerX * 0.18
+    );
+    hitByAcidShip.crestGroup.lookAt(camera.position);
+
+    // NOID plane (right/lead orbital craft receiving the live signal)
+    const noidX = spreadX - drift * 0.65 - Math.sin(currentScroll * Math.PI * 1.2) * 1.2 + currentPointerX * 1.55;
+    const noidY = 3.15 + Math.cos(elapsed * 0.8) * 0.26 + currentScroll * 2.6 + currentPointerY * 0.85;
+    const noidZ = 2.9 - Math.sin(elapsed * 0.45 + currentScroll * 2.0) * 1.5;
+    noidShip.group.position.set(noidX, noidY, noidZ);
+    noidShip.group.rotation.set(
+      Math.cos(elapsed * 0.65) * 0.08 + smoothVelocity * 0.2,
+      -0.5 + Math.sin(elapsed * 0.4) * 0.15,
+      0.22 + Math.cos(elapsed * 0.55) * 0.1 - currentPointerX * 0.2
+    );
     noidShip.crestGroup.lookAt(camera.position);
+    noidReceiveRing.lookAt(camera.position);
+    const lockScale = 0.88 + Math.sin(elapsed * 3.8) * 0.14;
+    noidReceiveRing.scale.setScalar(lockScale);
+    lockRingMat.opacity = 0.32 + Math.abs(Math.sin(elapsed * 3.8)) * 0.36;
 
     const pulseScale = 1.0 + Math.sin(elapsed * 18.0) * 0.14 + smoothVelocity * 1.1;
-    for (const p of noidShip.plumes) {
-      p.scale.set(1.0, 1.0, pulseScale);
+    for (const p of noidShip.plumes) p.scale.set(1.0, 1.0, pulseScale);
+    for (const p of hitByAcidShip.plumes) p.scale.set(1.0, 1.0, pulseScale);
+
+    // Dynamic Quadratic Signal Transfer Arc from HITBYACID -> NOID
+    const p0 = hitByAcidShip.group.position;
+    const p2 = noidShip.group.position;
+    tempMid.set(
+      (p0.x + p2.x) * 0.5,
+      (p0.y + p2.y) * 0.5 + 1.35 + Math.sin(elapsed * 2.2) * 0.25,
+      (p0.z + p2.z) * 0.5 - 0.6
+    );
+    const sigArr = signalLineGeo.attributes.position.array;
+    for (let i = 0; i <= signalSegments; i++) {
+      const t = i / signalSegments;
+      const omt = 1 - t;
+      const bx = omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x;
+      const by = omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y;
+      const bz = omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z;
+      const idx = i * 3;
+      sigArr[idx] = bx;
+      sigArr[idx + 1] = by;
+      sigArr[idx + 2] = bz;
+    }
+    signalLineGeo.attributes.position.needsUpdate = true;
+    signalLineMat.opacity = 0.48 + Math.sin(elapsed * 4.5) * 0.22;
+
+    // Traveling signal packets racing from HITBYACID -> NOID
+    for (const sp of signalPulses) {
+      const t = (elapsed * 0.72 + sp.offset) % 1.0;
+      const omt = 1 - t;
+      tempPt.set(
+        omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x,
+        omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y,
+        omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z
+      );
+      sp.mesh.position.copy(tempPt);
+      sp.haloRing.lookAt(camera.position);
+      const s = 0.75 + Math.sin(t * Math.PI) * 0.55;
+      sp.mesh.scale.setScalar(s);
     }
 
     // Far-Plane Planet + Rings + Cage
@@ -1006,14 +1168,12 @@ export function createOrbitScene(container) {
       b.subRing.rotation.z = elapsed * 2.2;
     }
 
-    // Foreground Holo Astrolabe
     foreGyroGroup.position.x = currentPointerX * -1.45;
     foreGyroGroup.position.y = 2.1 + currentPointerY * -0.95 - currentScroll * 1.2;
     foreRingA.rotation.z = elapsed * 0.08 + currentScroll * 1.2;
     foreRingB.rotation.z = -elapsed * 0.06 - currentScroll * 0.9;
     foreRingMat.opacity = 0.18 + smoothVelocity * 0.22;
 
-    // Multi-Depth Floating Shards
     for (const s of shards) {
       s.group.position.x =
         s.baseX + Math.sin(elapsed * 0.5 + s.phase) * 0.28 + currentPointerX * s.pxMult * 0.95;
@@ -1026,7 +1186,6 @@ export function createOrbitScene(container) {
       s.group.rotation.x = Math.sin(elapsed * 0.38 + s.phase) * 0.45 + currentPointerY * 0.25;
     }
 
-    // Kinetic Warp Star Streaks
     const wAttr = warpGeo.attributes.position;
     const wArr = wAttr.array;
     const speedFactor = 0.6 + smoothVelocity * 14.0;
@@ -1108,9 +1267,15 @@ export function createOrbitScene(container) {
       window.removeEventListener('resize', onResize);
       wordmarkTex.dispose();
       emblemTex.dispose();
-      bgWordmarkMat.dispose();
-      bgOrbitMat.dispose();
       noidShip.dispose();
+      hitByAcidShip.dispose();
+      signalLineGeo.dispose();
+      signalLineMat.dispose();
+      pulseGeo.dispose();
+      pulseRingGeo.dispose();
+      for (const sp of signalPulses) sp.mesh.material.dispose();
+      lockRingGeo.dispose();
+      lockRingMat.dispose();
       planetGeo.dispose();
       planetMat.dispose();
       haloGeo.dispose();
