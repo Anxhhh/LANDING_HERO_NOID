@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DEMO_PROFILE } from '../data/orbitData';
 
 export default function SubscribeSheetModal({ open, onClose }) {
@@ -22,7 +23,7 @@ export default function SubscribeSheetModal({ open, onClose }) {
     setSubscribed(true);
   };
 
-  return (
+  return createPortal(
     <section
       className="subscribe-sheet is-open"
       id="profile-subscribe"
@@ -100,6 +101,7 @@ export default function SubscribeSheetModal({ open, onClose }) {
           used to share important news and launches with you.
         </p>
       </div>
-    </section>
+    </section>,
+    document.body
   );
 }

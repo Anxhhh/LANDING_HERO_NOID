@@ -1,4 +1,5 @@
 import React, { useEffect, useState } from 'react';
+import { createPortal } from 'react-dom';
 import { DEMO_PROFILE } from '../data/orbitData';
 import noidLogo from '../assets/noid-logo.webp';
 
@@ -30,7 +31,7 @@ export default function ShareSheetModal({ open, handle, onClose }) {
     }
   };
 
-  return (
+  return createPortal(
     <section
       className="share-sheet is-open"
       id="profile-share"
@@ -174,6 +175,7 @@ export default function ShareSheetModal({ open, handle, onClose }) {
           </svg>
         </a>
       </div>
-    </section>
+    </section>,
+    document.body
   );
 }

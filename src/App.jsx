@@ -2,6 +2,7 @@ import React, { useCallback, useEffect, useState } from 'react';
 import OrbitCanvas from './components/OrbitCanvas';
 import NavbarHUD from './components/NavbarHUD';
 import ScrollTelemetryRail from './components/ScrollTelemetryRail';
+import SpatialHUDFrame from './components/SpatialHUDFrame';
 import HeroSection from './components/HeroSection';
 import IdentityStage from './components/IdentityStage';
 import PortfolioSection from './components/PortfolioSection';
@@ -12,18 +13,23 @@ import FloatingPromoPill from './components/FloatingPromoPill';
 import ShareSheetModal from './components/ShareSheetModal';
 import SubscribeSheetModal from './components/SubscribeSheetModal';
 import { CHAPTERS } from './three/OrbitScene';
+import { spatialAudio } from './utils/spatialAudio';
 
 export default function App() {
   const [handle, setHandle] = useState('yourname');
+  const [orbitMode, setOrbitMode] = useState('eclipse');
+  const [audioOn, setAudioOn] = useState(false);
   const [scrollProgress, setScrollProgress] = useState(0);
+  const [velocity, setVelocity] = useState(0);
   const [promoVisible, setPromoVisible] = useState(false);
   const [activeChapter, setActiveChapter] = useState(0);
   const [shareOpen, setShareOpen] = useState(false);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [selectedService, setSelectedService] = useState(null);
 
-  const handleScrollProgress = useCallback((progress, scrollY) => {
+  const handleScrollProgress = useCallback((progress, scrollY, vel = 0) => {
     setScrollProgress(progress);
+    setVelocity(vel);
     setPromoVisible(scrollY > 90);
   }, []);
 
@@ -61,8 +67,19 @@ export default function App() {
   const jumpToSection = useCallback((id) => {
     const target = document.getElementById(id);
     if (target) {
+      spatialAudio.chime(560);
       target.scrollIntoView({ behavior: 'smooth', block: 'start' });
     }
+  }, []);
+
+  const handleModeChange = useCallback((mode) => {
+    setOrbitMode(mode);
+    spatialAudio.chime(mode === 'eclipse' ? 440 : mode === 'nova' || mode === 'supernova' ? 580 : 680);
+  }, []);
+
+  const handleToggleAudio = useCallback(() => {
+    const next = spatialAudio.toggle();
+    setAudioOn(next);
   }, []);
 
   const handleSelectService = useCallback(
@@ -74,14 +91,31 @@ export default function App() {
   );
 
   return (
-    <div className="noid-app-root">
-      <OrbitCanvas onScrollProgress={handleScrollProgress} />
+    <div className={`noid-app-root theme-mode-${orbitMode}`}>
+      <OrbitCanvas orbitMode={orbitMode} onScrollProgress={handleScrollProgress} />
 
       <NavbarHUD
         activeChapter={activeChapter}
         scrollProgress={scrollProgress}
-        onOpenSubscribe={() => setSubscribeOpen(true)}
-        onOpenShare={() => setShareOpen(true)}
+        onOpenSubscribe={() => {
+          spatialAudio.chime(620);
+          setSubscribeOpen(true);
+        }}
+        onOpenShare={() => {
+          spatialAudio.chime(640);
+          setShareOpen(true);
+        }}
+        onJumpTo={jumpToSection}
+      />
+
+      <SpatialHUDFrame
+        orbitMode={orbitMode}
+        onChangeMode={handleModeChange}
+        audioOn={audioOn}
+        onToggleAudio={handleToggleAudio}
+        velocity={velocity}
+        activeChapter={activeChapter}
+        scrollProgress={scrollProgress}
         onJumpTo={jumpToSection}
       />
 
@@ -96,7 +130,10 @@ export default function App() {
           handle={handle}
           onHandleChange={setHandle}
           onExploreOrbit={() => jumpToSection('identity')}
-          onOpenSubscribe={() => setSubscribeOpen(true)}
+          onOpenSubscribe={() => {
+            spatialAudio.chime(620);
+            setSubscribeOpen(true);
+          }}
         />
 
         <IdentityStage
