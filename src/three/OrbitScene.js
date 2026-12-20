@@ -49,16 +49,16 @@ export const ORBIT_MODES = {
     label: 'VOID',
     planeName: 'ANXHH',
     commTag: 'ANOMALY // ZERO-G',
-    commSub: 'SINGULARITY EVENT HORIZON',
+    commSub: 'DEEP ORBIT VECTOR RELAY',
     telemetryTitle: 'PHASE DRIFT 0.004 MS',
-    crimson: '#a855f7',
-    deep: '#0b041c',
-    hot: '#38bdf8',
-    ring: '#38bdf8',
-    dust: '#7dd3fc',
-    wingmanTrim: '#38bdf8',
-    wingmanGlow: '#c084fc',
-    signalColor: '#38bdf8',
+    crimson: '#f32330',
+    deep: '#240207',
+    hot: '#ff5d68',
+    ring: '#ff2433',
+    dust: '#ff4250',
+    wingmanTrim: '#ffffff',
+    wingmanGlow: '#ff5d68',
+    signalColor: '#ff3b47',
   },
 };
 
@@ -756,45 +756,147 @@ export function createOrbitScene(container) {
   hitByAcidShip.group.scale.setScalar(isCompact ? 0.7 : 0.92);
   scene.add(hitByAcidShip.group);
 
-  // Live Animated Signal Transfer Arc (HITBYACID -> NOID)
+  // --- PLANE-TO-PLANE COMMUNICATION ANIMATIONS (DISTINCT PER UNIVERSE) ---
   const signalSegments = 36;
-  const signalLineGeo = new THREE.BufferGeometry();
-  const signalLinePositions = new Float32Array((signalSegments + 1) * 3);
-  signalLineGeo.setAttribute('position', new THREE.BufferAttribute(signalLinePositions, 3));
+  const commGroup = new THREE.Group();
+  scene.add(commGroup);
+
   const signalLineMat = new THREE.LineBasicMaterial({
     color: 0x4bff9c,
     transparent: true,
-    opacity: 0.72,
+    opacity: 0.78,
     blending: THREE.AdditiveBlending,
   });
-  const signalLine = new THREE.Line(signalLineGeo, signalLineMat);
-  scene.add(signalLine);
+  const commSecondaryLineMat = new THREE.LineBasicMaterial({
+    color: 0xff5d68,
+    transparent: true,
+    opacity: 0.64,
+    blending: THREE.AdditiveBlending,
+  });
 
-  // Traveling Signal Photon Pulses from HITBYACID -> NOID
-  const signalPulses = [];
-  const pulseGeo = new THREE.SphereGeometry(0.11, 10, 10);
-  const pulseRingGeo = new THREE.RingGeometry(0.15, 0.24, 18);
+  // 1) ECLIPSE COMMS: Dual Helical Plasma Conduits + Bidirectional Laser Darts
+  const eclipseComm = new THREE.Group();
+  commGroup.add(eclipseComm);
+  const helixAGeo = new THREE.BufferGeometry();
+  const helixBGeo = new THREE.BufferGeometry();
+  const helixAPos = new Float32Array((signalSegments + 1) * 3);
+  const helixBPos = new Float32Array((signalSegments + 1) * 3);
+  helixAGeo.setAttribute('position', new THREE.BufferAttribute(helixAPos, 3));
+  helixBGeo.setAttribute('position', new THREE.BufferAttribute(helixBPos, 3));
+  const helixLineA = new THREE.Line(helixAGeo, signalLineMat);
+  const helixLineB = new THREE.Line(helixBGeo, commSecondaryLineMat);
+  eclipseComm.add(helixLineA, helixLineB);
+
+  const dartGeo = new THREE.CylinderGeometry(0.032, 0.032, 0.44, 8);
+  const dartHaloGeo = new THREE.TorusGeometry(0.085, 0.012, 6, 16);
+  const eclipseDarts = [];
   for (let i = 0; i < 6; i++) {
-    const pMat = new THREE.MeshBasicMaterial({
-      color: i % 2 === 0 ? 0x39ff88 : 0xff3b47,
+    const forward = i < 4;
+    const dMat = new THREE.MeshBasicMaterial({
+      color: forward ? 0x4bff9c : 0xff3b47,
       transparent: true,
       opacity: 0.95,
       blending: THREE.AdditiveBlending,
     });
-    const pulseMesh = new THREE.Mesh(pulseGeo, pMat);
-    const haloRing = new THREE.Mesh(pulseRingGeo, pMat);
-    pulseMesh.add(haloRing);
-    scene.add(pulseMesh);
-    signalPulses.push({
-      mesh: pulseMesh,
-      haloRing,
-      mat: pMat,
-      isWingmanColor: i % 2 === 0,
-      offset: i / 6,
+    const dart = new THREE.Mesh(dartGeo, dMat);
+    const dartHalo = new THREE.Mesh(dartHaloGeo, dMat);
+    dartHalo.rotation.x = Math.PI * 0.5;
+    dart.add(dartHalo);
+    eclipseComm.add(dart);
+    eclipseDarts.push({
+      mesh: dart,
+      mat: dMat,
+      forward,
+      offset: (i % 4) / 4 + (forward ? 0 : 0.18),
     });
   }
 
-  // Receiving Signal Lock Ring around NOID plane
+  // 2) NOVA COMMS: Tri-Ribbon Solar Plasma Arc + Traveling Shockwave Portals
+  const novaComm = new THREE.Group();
+  novaComm.visible = false;
+  commGroup.add(novaComm);
+  const novaRibbonGeos = [];
+  const novaRibbonPositions = [];
+  for (let r = 0; r < 3; r++) {
+    const rGeo = new THREE.BufferGeometry();
+    const rPos = new Float32Array((signalSegments + 1) * 3);
+    rGeo.setAttribute('position', new THREE.BufferAttribute(rPos, 3));
+    const rLine = new THREE.Line(rGeo, r === 1 ? commSecondaryLineMat : signalLineMat);
+    novaComm.add(rLine);
+    novaRibbonGeos.push(rGeo);
+    novaRibbonPositions.push(rPos);
+  }
+  const novaRingGeo = new THREE.TorusGeometry(0.22, 0.022, 6, 22);
+  const novaRings = [];
+  for (let i = 0; i < 7; i++) {
+    const nrMat = new THREE.MeshBasicMaterial({
+      color: i % 2 === 0 ? 0xffb703 : 0xff5d68,
+      transparent: true,
+      opacity: 0.9,
+      blending: THREE.AdditiveBlending,
+    });
+    const nrMesh = new THREE.Mesh(novaRingGeo, nrMat);
+    novaComm.add(nrMesh);
+    novaRings.push({
+      mesh: nrMesh,
+      mat: nrMat,
+      isWingmanColor: i % 2 === 0,
+      offset: i / 7,
+    });
+  }
+
+  // 3) VOID COMMS: Parallel Telemetry Rails + 14 Dynamic Bridge Rungs + Spinning Relay Prisms
+  const voidComm = new THREE.Group();
+  voidComm.visible = false;
+  commGroup.add(voidComm);
+  const voidTopGeo = new THREE.BufferGeometry();
+  const voidBotGeo = new THREE.BufferGeometry();
+  const voidTopPos = new Float32Array((signalSegments + 1) * 3);
+  const voidBotPos = new Float32Array((signalSegments + 1) * 3);
+  voidTopGeo.setAttribute('position', new THREE.BufferAttribute(voidTopPos, 3));
+  voidBotGeo.setAttribute('position', new THREE.BufferAttribute(voidBotPos, 3));
+  const voidTopLine = new THREE.Line(voidTopGeo, signalLineMat);
+  const voidBotLine = new THREE.Line(voidBotGeo, commSecondaryLineMat);
+
+  const rungCount = 14;
+  const voidRungsGeo = new THREE.BufferGeometry();
+  const voidRungsPos = new Float32Array(rungCount * 2 * 3);
+  voidRungsGeo.setAttribute('position', new THREE.BufferAttribute(voidRungsPos, 3));
+  const voidRungs = new THREE.LineSegments(voidRungsGeo, signalLineMat);
+  voidComm.add(voidTopLine, voidBotLine, voidRungs);
+
+  const prismGeo = new THREE.OctahedronGeometry(0.14, 0);
+  const prismWireGeo = new THREE.OctahedronGeometry(0.22, 0);
+  const voidPrisms = [];
+  for (let i = 0; i < 5; i++) {
+    const forward = i !== 2;
+    const pMat = new THREE.MeshBasicMaterial({
+      color: i % 2 === 0 ? 0xff3b47 : 0xffffff,
+      transparent: true,
+      opacity: 0.92,
+      blending: THREE.AdditiveBlending,
+    });
+    const wMat = new THREE.MeshBasicMaterial({
+      color: 0xff3b47,
+      wireframe: true,
+      transparent: true,
+      opacity: 0.65,
+      blending: THREE.AdditiveBlending,
+    });
+    const pMesh = new THREE.Mesh(prismGeo, pMat);
+    const pWire = new THREE.Mesh(prismWireGeo, wMat);
+    pMesh.add(pWire);
+    voidComm.add(pMesh);
+    voidPrisms.push({
+      mesh: pMesh,
+      mat: pMat,
+      wMat,
+      forward,
+      offset: i / 5,
+    });
+  }
+
+  // Transmitting & Receiving Signal Lock Rings on both spacecraft
   const lockRingGeo = new THREE.TorusGeometry(0.85, 0.018, 6, 36);
   const lockRingMat = new THREE.MeshBasicMaterial({
     color: 0x39ff88,
@@ -804,6 +906,9 @@ export function createOrbitScene(container) {
   });
   const noidReceiveRing = new THREE.Mesh(lockRingGeo, lockRingMat);
   noidShip.group.add(noidReceiveRing);
+
+  const commSendRing = new THREE.Mesh(lockRingGeo, lockRingMat);
+  hitByAcidShip.group.add(commSendRing);
 
   // --- 4. FOREGROUND GYRO ASTROLABE ---
   const foreGyroGroup = new THREE.Group();
@@ -1019,6 +1124,12 @@ export function createOrbitScene(container) {
   const tempLookTarget = new THREE.Vector3();
   const tempMid = new THREE.Vector3();
   const tempPt = new THREE.Vector3();
+  const commDir = new THREE.Vector3();
+  const commSide = new THREE.Vector3();
+  const commUp = new THREE.Vector3();
+  const commTan = new THREE.Vector3();
+  const unitYAxis = new THREE.Vector3(0, 1, 0);
+  const unitZAxis = new THREE.Vector3(0, 0, 1);
 
   const waypoints = [
     { t: 0.0, cam: [0, 1.45, 15.8], look: [0, 1.85, -14.5], planet: [0, 1.4, -14.5], pScale: 1.04, roll: 0 },
@@ -1117,9 +1228,17 @@ export function createOrbitScene(container) {
     hitByAcidShip.trimMat.color.lerp(targetPalette.wingmanTrim, 0.08);
     hitByAcidShip.thrusterMat.color.lerp(targetPalette.wingmanGlow, 0.08);
     signalLineMat.color.lerp(targetPalette.signalColor, 0.08);
+    commSecondaryLineMat.color.lerp(targetPalette.hot, 0.08);
     lockRingMat.color.lerp(targetPalette.signalColor, 0.08);
-    for (const sp of signalPulses) {
-      sp.mat.color.lerp(sp.isWingmanColor ? targetPalette.signalColor : targetPalette.hot, 0.08);
+    for (const sp of eclipseDarts) {
+      sp.mat.color.lerp(sp.forward ? targetPalette.signalColor : targetPalette.hot, 0.08);
+    }
+    for (const nr of novaRings) {
+      nr.mat.color.lerp(nr.isWingmanColor ? targetPalette.signalColor : targetPalette.hot, 0.08);
+    }
+    for (const vp of voidPrisms) {
+      vp.mat.color.lerp(vp.forward ? targetPalette.signalColor : targetPalette.wingmanTrim, 0.08);
+      vp.wMat.color.lerp(targetPalette.hot, 0.08);
     }
     eclipseBackLight.color.lerp(targetPalette.crimson, 0.06);
     planetPointGlow.color.lerp(targetPalette.crimson, 0.06);
@@ -1146,8 +1265,7 @@ export function createOrbitScene(container) {
     camera.rotation.z += pose.roll + currentPointerX * 0.025;
 
     const isNova = activeModeId === 'supernova';
-    const isVoid = activeModeId === 'void';
-    const modeSpeedMult = isNova ? 1.45 : isVoid ? 0.78 : 1.0;
+    const modeSpeedMult = isNova ? 1.38 : 1.0;
 
     // --- TWIN SPACECRAFT FORMATION ---
     const spreadX = isCompact ? 2.5 : 4.4;
@@ -1175,75 +1293,200 @@ export function createOrbitScene(container) {
     );
     noidShip.crestGroup.lookAt(camera.position);
     noidReceiveRing.lookAt(camera.position);
+    commSendRing.lookAt(camera.position);
     const lockScale = 0.88 + Math.sin(elapsed * 3.8 * modeSpeedMult) * 0.14;
     noidReceiveRing.scale.setScalar(lockScale);
-    lockRingMat.opacity = 0.32 + Math.abs(Math.sin(elapsed * 3.8)) * 0.36;
+    commSendRing.scale.setScalar(1.0 + Math.cos(elapsed * 3.8 * modeSpeedMult) * 0.14);
+    lockRingMat.opacity = 0.34 + Math.abs(Math.sin(elapsed * 3.8)) * 0.34;
 
     const pulseScale = 1.0 + Math.sin(elapsed * 18.0) * 0.14 + smoothVelocity * 1.1 + (isNova ? 0.35 : 0);
     for (const p of noidShip.plumes) p.scale.set(1.0, 1.0, pulseScale);
     for (const p of hitByAcidShip.plumes) p.scale.set(1.0, 1.0, pulseScale);
 
-    // Dynamic Quadratic Signal Transfer Arc
+    // --- PER-UNIVERSE PLANE-TO-PLANE COMMUNICATION ANIMATION ---
     const p0 = hitByAcidShip.group.position;
     const p2 = noidShip.group.position;
     tempMid.set(
       (p0.x + p2.x) * 0.5,
-      (p0.y + p2.y) * 0.5 + (isVoid ? 0.4 : 1.35) + Math.sin(elapsed * 2.2) * 0.25,
-      (p0.z + p2.z) * 0.5 - (isVoid ? 1.8 : 0.6)
+      (p0.y + p2.y) * 0.5 + (isNova ? 1.75 : 1.25) + Math.sin(elapsed * 2.2) * 0.22,
+      (p0.z + p2.z) * 0.5 - 0.65
     );
-    const sigArr = signalLineGeo.attributes.position.array;
-    for (let i = 0; i <= signalSegments; i++) {
-      const t = i / signalSegments;
-      const omt = 1 - t;
-      const bx = omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x;
-      const by = omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y;
-      const bz = omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z;
-      const idx = i * 3;
-      sigArr[idx] = bx;
-      sigArr[idx + 1] = by;
-      sigArr[idx + 2] = bz;
-    }
-    signalLineGeo.attributes.position.needsUpdate = true;
-    signalLineMat.opacity = 0.48 + Math.sin(elapsed * 4.5) * 0.22;
+    commDir.subVectors(p2, p0).normalize();
+    commSide.crossVectors(commDir, unitYAxis).normalize();
+    if (commSide.lengthSq() < 0.01) commSide.set(0, 0, 1);
+    commUp.crossVectors(commSide, commDir).normalize();
 
-    for (const sp of signalPulses) {
-      const t = (elapsed * (isNova ? 1.05 : isVoid ? 0.92 : 0.72) + sp.offset) % 1.0;
-      const omt = 1 - t;
-      tempPt.set(
-        omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x,
-        omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y,
-        omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z
-      );
-      sp.mesh.position.copy(tempPt);
-      sp.haloRing.lookAt(camera.position);
-      const s = 0.75 + Math.sin(t * Math.PI) * 0.55;
-      sp.mesh.scale.setScalar(s);
+    signalLineMat.opacity = 0.52 + Math.sin(elapsed * 4.5) * 0.22;
+    commSecondaryLineMat.opacity = 0.45 + Math.cos(elapsed * 4.0) * 0.22;
+
+    if (activeModeId === 'eclipse') {
+      // Twin intertwined helical conduits + bidirectional laser darts
+      for (let i = 0; i <= signalSegments; i++) {
+        const t = i / signalSegments;
+        const omt = 1 - t;
+        const bx = omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x;
+        const by = omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y;
+        const bz = omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z;
+        const env = Math.sin(t * Math.PI);
+        const phase = t * Math.PI * 5.0 - elapsed * 6.5;
+        const rad = 0.22 * env;
+        const ox = (commUp.x * Math.sin(phase) + commSide.x * Math.cos(phase)) * rad;
+        const oy = (commUp.y * Math.sin(phase) + commSide.y * Math.cos(phase)) * rad;
+        const oz = (commUp.z * Math.sin(phase) + commSide.z * Math.cos(phase)) * rad;
+        const idx = i * 3;
+        helixAPos[idx] = bx + ox;
+        helixAPos[idx + 1] = by + oy;
+        helixAPos[idx + 2] = bz + oz;
+        helixBPos[idx] = bx - ox;
+        helixBPos[idx + 1] = by - oy;
+        helixBPos[idx + 2] = bz - oz;
+      }
+      helixAGeo.attributes.position.needsUpdate = true;
+      helixBGeo.attributes.position.needsUpdate = true;
+
+      for (const sp of eclipseDarts) {
+        const rawT = (elapsed * 0.92 + sp.offset) % 1.0;
+        const t = sp.forward ? rawT : 1.0 - rawT;
+        const omt = 1 - t;
+        tempPt.set(
+          omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x,
+          omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y,
+          omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z
+        );
+        sp.mesh.position.copy(tempPt);
+        commTan
+          .set(
+            2 * omt * (tempMid.x - p0.x) + 2 * t * (p2.x - tempMid.x),
+            2 * omt * (tempMid.y - p0.y) + 2 * t * (p2.y - tempMid.y),
+            2 * omt * (tempMid.z - p0.z) + 2 * t * (p2.z - tempMid.z)
+          )
+          .normalize();
+        if (!sp.forward) commTan.negate();
+        sp.mesh.quaternion.setFromUnitVectors(unitYAxis, commTan);
+        const s = 0.72 + Math.sin(rawT * Math.PI) * 0.55;
+        sp.mesh.scale.set(s, 0.85 + Math.sin(rawT * Math.PI) * 0.45, s);
+      }
+    } else if (activeModeId === 'supernova') {
+      // Tri-ribbon solar flare arcs + expanding perpendicular shockwave rings
+      for (let r = 0; r < 3; r++) {
+        const rArr = novaRibbonPositions[r];
+        const rSign = r - 1;
+        for (let i = 0; i <= signalSegments; i++) {
+          const t = i / signalSegments;
+          const omt = 1 - t;
+          const bx = omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x;
+          const by = omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y;
+          const bz = omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z;
+          const env = Math.sin(t * Math.PI);
+          const wave = Math.sin(t * 9.0 - elapsed * 8.5 + r * 2.1) * 0.24 * env;
+          const spread = rSign * 0.28 * env + wave;
+          const idx = i * 3;
+          rArr[idx] = bx + commUp.x * spread + commSide.x * wave * 0.6;
+          rArr[idx + 1] = by + commUp.y * spread + commSide.y * wave * 0.6;
+          rArr[idx + 2] = bz + commUp.z * spread + commSide.z * wave * 0.6;
+        }
+        novaRibbonGeos[r].attributes.position.needsUpdate = true;
+      }
+
+      for (const nr of novaRings) {
+        const t = (elapsed * 1.05 + nr.offset) % 1.0;
+        const omt = 1 - t;
+        tempPt.set(
+          omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x,
+          omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y,
+          omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z
+        );
+        nr.mesh.position.copy(tempPt);
+        commTan
+          .set(
+            2 * omt * (tempMid.x - p0.x) + 2 * t * (p2.x - tempMid.x),
+            2 * omt * (tempMid.y - p0.y) + 2 * t * (p2.y - tempMid.y),
+            2 * omt * (tempMid.z - p0.z) + 2 * t * (p2.z - tempMid.z)
+          )
+          .normalize();
+        nr.mesh.quaternion.setFromUnitVectors(unitZAxis, commTan);
+        const s = 0.55 + Math.sin(t * Math.PI) * 1.15;
+        nr.mesh.scale.setScalar(s);
+        nr.mat.opacity = 0.25 + Math.sin(t * Math.PI) * 0.72;
+      }
+    } else {
+      // VOID COMMS: Twin parallel telemetry rails + 14 vector rungs + spinning relay prisms
+      for (let i = 0; i <= signalSegments; i++) {
+        const t = i / signalSegments;
+        const omt = 1 - t;
+        const bx = omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x;
+        const by = omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y;
+        const bz = omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z;
+        const env = 0.12 + Math.sin(t * Math.PI) * 0.24;
+        const idx = i * 3;
+        voidTopPos[idx] = bx + commUp.x * env;
+        voidTopPos[idx + 1] = by + commUp.y * env;
+        voidTopPos[idx + 2] = bz + commUp.z * env;
+        voidBotPos[idx] = bx - commUp.x * env;
+        voidBotPos[idx + 1] = by - commUp.y * env;
+        voidBotPos[idx + 2] = bz - commUp.z * env;
+      }
+      voidTopGeo.attributes.position.needsUpdate = true;
+      voidBotGeo.attributes.position.needsUpdate = true;
+
+      const phaseShift = (elapsed * 0.35) % (1 / rungCount);
+      for (let k = 0; k < rungCount; k++) {
+        const t = Math.min(0.98, Math.max(0.02, k / rungCount + phaseShift));
+        const omt = 1 - t;
+        const bx = omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x;
+        const by = omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y;
+        const bz = omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z;
+        const env = 0.12 + Math.sin(t * Math.PI) * 0.24;
+        const rIdx = k * 6;
+        voidRungsPos[rIdx] = bx + commUp.x * env;
+        voidRungsPos[rIdx + 1] = by + commUp.y * env;
+        voidRungsPos[rIdx + 2] = bz + commUp.z * env;
+        voidRungsPos[rIdx + 3] = bx - commUp.x * env;
+        voidRungsPos[rIdx + 4] = by - commUp.y * env;
+        voidRungsPos[rIdx + 5] = bz - commUp.z * env;
+      }
+      voidRungsGeo.attributes.position.needsUpdate = true;
+
+      for (const vp of voidPrisms) {
+        const rawT = (elapsed * 0.85 + vp.offset) % 1.0;
+        const t = vp.forward ? rawT : 1.0 - rawT;
+        const omt = 1 - t;
+        tempPt.set(
+          omt * omt * p0.x + 2 * omt * t * tempMid.x + t * t * p2.x,
+          omt * omt * p0.y + 2 * omt * t * tempMid.y + t * t * p2.y,
+          omt * omt * p0.z + 2 * omt * t * tempMid.z + t * t * p2.z
+        );
+        vp.mesh.position.copy(tempPt);
+        vp.mesh.rotation.set(elapsed * 3.2, elapsed * 4.4, elapsed * 2.1);
+        const s = 0.72 + Math.sin(rawT * Math.PI) * 0.52;
+        vp.mesh.scale.setScalar(s);
+      }
     }
 
-    // Far-Plane Planet + Rings + Cage (Singularity warp in VOID, Solar boost in NOVA)
+    // Far-Plane Planet + Rings + Cage (Consistent brand feel across all universes)
     planetGroup.position.set(
       pose.planetX - currentPointerX * 0.45,
       pose.planetY - currentPointerY * 0.25,
       pose.planetZ
     );
-    planetGroup.scale.setScalar(pose.pScale * (isVoid ? 0.88 : isNova ? 1.06 : 1.0));
-    planetMesh.rotation.y = elapsed * (isVoid ? 0.08 : 0.046) + currentScroll * 1.35 + currentPointerX * 0.12;
+    planetGroup.scale.setScalar(pose.pScale * (isNova ? 1.05 : 1.0));
+    planetMesh.rotation.y = elapsed * 0.046 + currentScroll * 1.35 + currentPointerX * 0.12;
     haloMesh.lookAt(camera.position);
 
-    const wavePhase = (elapsed * (isNova ? 0.62 : isVoid ? 0.45 : 0.34)) % 1.0;
-    const waveScale = 1.0 + wavePhase * (isNova ? 1.25 : 0.95);
+    const wavePhase = (elapsed * (isNova ? 0.58 : 0.34)) % 1.0;
+    const waveScale = 1.0 + wavePhase * (isNova ? 1.18 : 0.95);
     shockwaveRing.scale.setScalar(waveScale);
     shockwaveRing.lookAt(camera.position);
-    shockwaveMat.opacity = (1.0 - wavePhase) * (1.0 - wavePhase) * (isNova ? 0.62 : 0.48);
+    shockwaveMat.opacity = (1.0 - wavePhase) * (1.0 - wavePhase) * (isNova ? 0.58 : 0.48);
 
-    accretionMesh.rotation.z = elapsed * (isVoid ? -0.18 : 0.07);
-    cageLines.scale.setScalar(isVoid ? 1.24 + Math.sin(elapsed * 2.0) * 0.05 : 1.0);
-    cageLines.rotation.y = -elapsed * (isVoid ? 0.14 : 0.032) + currentPointerX * 0.18;
-    cageLines.rotation.x = elapsed * (isVoid ? 0.11 : 0.022) + currentPointerY * 0.14;
-    cageMat.opacity = (isVoid ? 0.32 : 0.12) + smoothVelocity * 0.18;
+    accretionMesh.rotation.z = elapsed * 0.07;
+    cageLines.scale.setScalar(1.0);
+    cageLines.rotation.y = -elapsed * 0.032 + currentPointerX * 0.18;
+    cageLines.rotation.x = elapsed * 0.022 + currentPointerY * 0.14;
+    cageMat.opacity = 0.12 + smoothVelocity * 0.18;
 
-    ringsGroup.rotation.z = elapsed * (isVoid ? -0.09 : 0.03) + currentScroll * 0.78;
-    ringsGroup.rotation.x = Math.sin(currentScroll * Math.PI) * 0.28 + currentPointerY * 0.08 + (isVoid ? 0.38 : 0);
+    ringsGroup.rotation.z = elapsed * 0.03 + currentScroll * 0.78;
+    ringsGroup.rotation.x = Math.sin(currentScroll * Math.PI) * 0.28 + currentPointerY * 0.08;
     ringOneMat.opacity = 0.48 + Math.sin(currentScroll * Math.PI) * 0.34;
     ringTwoMat.opacity = 0.3 + currentScroll * 0.26;
     cometArcA.rotation.z = elapsed * 0.42;
@@ -1355,6 +1598,9 @@ export function createOrbitScene(container) {
         hitByAcidShip.badgeMat.map = wingmanBadgeTextures[key];
         hitByAcidShip.badgeMat.needsUpdate = true;
       }
+      eclipseComm.visible = key === 'eclipse';
+      novaComm.visible = key === 'supernova';
+      voidComm.visible = key === 'void';
     },
     setOnFrame(cb) {
       onFrameCallback = cb;
@@ -1367,11 +1613,25 @@ export function createOrbitScene(container) {
       Object.values(wingmanBadgeTextures).forEach((t) => t.dispose());
       noidShip.dispose();
       hitByAcidShip.dispose();
-      signalLineGeo.dispose();
+      helixAGeo.dispose();
+      helixBGeo.dispose();
+      dartGeo.dispose();
+      dartHaloGeo.dispose();
+      for (const sp of eclipseDarts) sp.mat.dispose();
+      for (const rGeo of novaRibbonGeos) rGeo.dispose();
+      novaRingGeo.dispose();
+      for (const nr of novaRings) nr.mat.dispose();
+      voidTopGeo.dispose();
+      voidBotGeo.dispose();
+      voidRungsGeo.dispose();
+      prismGeo.dispose();
+      prismWireGeo.dispose();
+      for (const vp of voidPrisms) {
+        vp.mat.dispose();
+        vp.wMat.dispose();
+      }
       signalLineMat.dispose();
-      pulseGeo.dispose();
-      pulseRingGeo.dispose();
-      for (const sp of signalPulses) sp.mesh.material.dispose();
+      commSecondaryLineMat.dispose();
       lockRingGeo.dispose();
       lockRingMat.dispose();
       planetGeo.dispose();

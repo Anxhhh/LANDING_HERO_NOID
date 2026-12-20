@@ -6,7 +6,7 @@ export default function IdentityStage({
   handle,
   onOpenShare,
   onOpenSubscribe,
-  onTriggerProductPopup,
+  onExploreStorefront,
 }) {
   const [linkViewMode, setLinkViewMode] = useState('cards'); // 'cards' | 'tiles'
   const [aboutExpanded, setAboutExpanded] = useState(true);
@@ -168,7 +168,7 @@ export default function IdentityStage({
                 <button
                   className="btn btn-outline identity-product-btn"
                   type="button"
-                  onClick={onTriggerProductPopup}
+                  onClick={onExploreStorefront}
                 >
                   <svg viewBox="0 0 24 24" aria-hidden="true">
                     <path d="m12 3 9 5-9 5-9-5 9-5Zm-9 9 9 5 9-5" />

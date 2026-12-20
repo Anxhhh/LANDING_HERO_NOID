@@ -12,9 +12,7 @@ import FooterSection from './components/FooterSection';
 import FloatingPromoPill from './components/FloatingPromoPill';
 import ShareSheetModal from './components/ShareSheetModal';
 import SubscribeSheetModal from './components/SubscribeSheetModal';
-import ProductPopup from './components/ProductPopup';
 import { CHAPTERS } from './three/OrbitScene';
-import { STOREFRONT_SERVICES } from './data/orbitData';
 import { spatialAudio } from './utils/spatialAudio';
 
 export default function App() {
@@ -28,10 +26,8 @@ export default function App() {
   const [shareOpen, setShareOpen] = useState(false);
   const [subscribeOpen, setSubscribeOpen] = useState(false);
   const [selectedService, setSelectedService] = useState(null);
-  const [popupProduct, setPopupProduct] = useState(null);
 
   const lastChapterRef = useRef(0);
-  const autoPopupShownRef = useRef(false);
 
   const handleScrollProgress = useCallback((progress, scrollY, vel = 0) => {
     setScrollProgress(progress);
@@ -92,14 +88,6 @@ export default function App() {
         entries.forEach((entry) => {
           if (entry.isIntersecting) {
             entry.target.classList.add('is-in-view');
-            // Auto-pop-up featured product once when visiting Aarav Mehta Identity stage
-            if (entry.target.id === 'identity' && !autoPopupShownRef.current) {
-              autoPopupShownRef.current = true;
-              const featured = STOREFRONT_SERVICES[0];
-              if (featured) {
-                setPopupProduct({ ...featured, _key: Date.now() });
-              }
-            }
           }
         });
       },
@@ -154,14 +142,10 @@ export default function App() {
     setAudioOn(next);
   }, []);
 
-  const handleSelectService = useCallback((service) => {
-    spatialAudio.unlock();
-    spatialAudio.chime(600);
-    setPopupProduct({ ...service, _key: Date.now() });
-  }, []);
-
-  const handleEnquireFromPopup = useCallback(
+  const handleSelectService = useCallback(
     (service) => {
+      spatialAudio.unlock();
+      spatialAudio.chime(600);
       setSelectedService({ ...service, _ts: Date.now() });
       jumpToSection('connect');
     },
@@ -219,11 +203,7 @@ export default function App() {
           handle={handle}
           onOpenShare={() => setShareOpen(true)}
           onOpenSubscribe={() => setSubscribeOpen(true)}
-          onTriggerProductPopup={() => {
-            spatialAudio.unlock();
-            spatialAudio.chime(620);
-            setPopupProduct({ ...STOREFRONT_SERVICES[0], _key: Date.now() });
-          }}
+          onExploreStorefront={() => jumpToSection('storefront')}
         />
 
         <PortfolioSection />
@@ -236,14 +216,6 @@ export default function App() {
       </main>
 
       <FloatingPromoPill visible={promoVisible} handle={handle} />
-
-      <ProductPopup
-        product={popupProduct}
-        orbitMode={orbitMode}
-        onClose={() => setPopupProduct(null)}
-        onEnquire={handleEnquireFromPopup}
-        autoHideMs={6000}
-      />
 
       <ShareSheetModal
         open={shareOpen}
