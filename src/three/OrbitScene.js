@@ -427,8 +427,8 @@ function createStealthPlane({
       depthWrite: false,
       side: THREE.DoubleSide,
     });
-    const wordmarkPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.45, 0.36), wordmarkMat);
-    wordmarkPlane.position.set(-0.18, 0, 0);
+    const wordmarkPlane = new THREE.Mesh(new THREE.PlaneGeometry(1.56, 0.36), wordmarkMat);
+    wordmarkPlane.position.set(-0.22, 0, 0);
     crestGroup.add(wordmarkPlane);
 
     const emblemMat = new THREE.MeshBasicMaterial({
